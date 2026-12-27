@@ -731,6 +731,7 @@ name = "cryptainer"
 version = "2.0.0"
 dependencies = [
  "cryptainer-core",
+ "jni",
  "serde",
  "serde_json",
  "tauri",

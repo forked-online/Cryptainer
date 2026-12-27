@@ -20,5 +20,6 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 # Called by name from Rust
+-keep class com.cryptainer.app.Background { *; }
 -keep class com.cryptainer.app.BridgePlugin { *; }
 -keep class com.cryptainer.app.*Args { *; }

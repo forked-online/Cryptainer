@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ipc } from './ipc';
 import { Activity } from './components/Activity';
 import { ContainerPage } from './components/ContainerPage';
@@ -40,28 +40,12 @@ function useActivity() {
 
 /** The phone's Back button steps out of the top layer instead of leaving the app. */
 function useSystemBack() {
-  const depth = useApp((s) => Number(!!s.dialog) + Number(!!s.file) + Number(!!s.current) + Number(s.page !== 'home'));
-  // Whether our one history entry is in place, and whether we are removing it.
-  const entry = useRef(false);
-  const leaving = useRef(false);
+  const inside = useApp((s) => s.about?.platform === 'android' && !!(s.dialog || s.file || s.current || s.page !== 'home'));
   useEffect(() => {
-    const onPop = () => {
-      entry.current = false;
-      if (leaving.current) leaving.current = false;
-      else useApp.getState().back();
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
-  useEffect(() => {
-    if (depth > 0 && !entry.current) {
-      history.pushState(null, '');
-      entry.current = true;
-    } else if (depth === 0 && entry.current && !leaving.current) {
-      leaving.current = true;
-      history.back();
-    }
-  }, [depth]);
+    if (!inside) return; // Android closes the app, with its own animation
+    const listening = ipc.onBack(() => useApp.getState().back());
+    return () => void listening.then((stop) => stop());
+  }, [inside]);
 }
 
 function useDrop() {

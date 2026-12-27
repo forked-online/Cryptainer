@@ -166,8 +166,8 @@ struct Chosen {
 }
 
 #[tauri::command]
-async fn describe_files(app: AppHandle, paths: Vec<String>) -> Result<Chosen> {
-    let (files, refused) = files::describe(&app, paths)?;
+async fn describe_files(paths: Vec<String>) -> Result<Chosen> {
+    let (files, refused) = files::describe(paths)?;
     Ok(Chosen { files, refused })
 }
 
@@ -196,7 +196,7 @@ async fn pick_files(app: AppHandle, containers: bool) -> Result<Chosen> {
     }
     let picked = ask(|done| dialog.pick_files(move |f| answer(&done, f))).await?;
     let paths = picked.unwrap_or_default().iter().map(FilePath::to_string).collect();
-    describe_files(app, paths).await
+    describe_files(paths).await
 }
 
 #[tauri::command]
@@ -375,7 +375,15 @@ pub fn run() {
 
 fn on_event(app: &AppHandle, event: RunEvent) {
     match event {
+        // Android ends processes itself. Lock, and let a job finish.
+        #[cfg(target_os = "android")]
+        RunEvent::ExitRequested { api, code: None, .. } => {
+            api.prevent_exit();
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move { lock_everything(&app).await });
+        }
         // Without a window the app would end and take the job with it.
+        #[cfg(not(target_os = "android"))]
         RunEvent::ExitRequested { api, code: None, .. } if app.state::<App>().jobs.active() => api.prevent_exit(),
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => background::show(app),

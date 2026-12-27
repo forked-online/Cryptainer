@@ -1,3 +1,4 @@
+import { onBackButtonPress } from '@tauri-apps/api/app';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { About, AppError, AuditEvent, Chosen, Container, FileEntry, Job, JobSpec, Kdf, Opened } from './types';
@@ -27,6 +28,8 @@ export interface Ipc {
   hideFromScreenshots(on: boolean): Promise<boolean>;
   onJob(f: (job: Job) => void): void;
   onLocked(f: () => void): void;
+  /** Android only. Resolves to a function that stops listening. */
+  onBack(f: () => void): Promise<() => Promise<void>>;
   onDrop(over: (inside: boolean) => void, drop: (paths: string[]) => void): void;
 }
 
@@ -54,6 +57,10 @@ const real: Ipc = {
   hideFromScreenshots: (on) => invoke('hide_from_screenshots', { on }),
   onJob: (f) => void listen<Job>('job', (e) => f(e.payload)),
   onLocked: (f) => void listen('locked', f),
+  onBack: async (f) => {
+    const listener = await onBackButtonPress(f);
+    return () => listener.unregister();
+  },
   onDrop: (over, drop) => {
     void listen('tauri://drag-enter', () => over(true));
     void listen('tauri://drag-leave', () => over(false));

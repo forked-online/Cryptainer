@@ -171,6 +171,7 @@ export function demo(): Ipc {
       onJob = f;
     },
     onLocked: () => {},
+    onBack: async () => async () => undefined,
     onDrop: () => {},
   };
 }

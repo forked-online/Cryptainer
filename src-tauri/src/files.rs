@@ -2,7 +2,7 @@
 //! addresses instead of paths; everything above this module treats them alike.
 
 use cryptainer_core::vault::Sink;
-use cryptainer_core::{Error, Result, Source};
+use cryptainer_core::{Result, Source};
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -17,7 +17,7 @@ pub struct Picked {
 
 /// Details of chosen or dropped files. Folders and unreadable files are reported by name.
 #[cfg(not(target_os = "android"))]
-pub fn describe(_app: &tauri::AppHandle, paths: Vec<String>) -> Result<(Vec<Picked>, Vec<String>)> {
+pub fn describe(paths: Vec<String>) -> Result<(Vec<Picked>, Vec<String>)> {
     let (mut files, mut refused) = (Vec::new(), Vec::new());
     for path in paths {
         let name = name_of(Path::new(&path));
@@ -34,8 +34,8 @@ pub fn describe(_app: &tauri::AppHandle, paths: Vec<String>) -> Result<(Vec<Pick
 }
 
 #[cfg(target_os = "android")]
-pub fn describe(app: &tauri::AppHandle, paths: Vec<String>) -> Result<(Vec<Picked>, Vec<String>)> {
-    crate::android::describe(app, paths)
+pub fn describe(paths: Vec<String>) -> Result<(Vec<Picked>, Vec<String>)> {
+    crate::android::describe(paths)
 }
 
 fn name_of(path: &Path) -> String {
@@ -71,9 +71,9 @@ impl Read for Lazy {
 }
 
 /// Android permission to read a file can end with the window, so open those now.
-pub fn source(app: &tauri::AppHandle, f: Picked) -> Result<Source> {
+pub fn source(f: Picked) -> Result<Source> {
     let data: Box<dyn Read + Send> = if f.path.starts_with("content://") {
-        Box::new(open_uri(app, &f.path, "r")?)
+        Box::new(open_uri(&f.path, "r")?)
     } else {
         Box::new(Lazy {
             path: f.path.into(),
@@ -89,22 +89,22 @@ pub fn source(app: &tauri::AppHandle, f: Picked) -> Result<Source> {
     })
 }
 
-pub fn open(app: &tauri::AppHandle, path: &str) -> Result<File> {
+pub fn open(path: &str) -> Result<File> {
     if path.starts_with("content://") {
-        open_uri(app, path, "r")
+        open_uri(path, "r")
     } else {
         Ok(File::open(path)?)
     }
 }
 
 #[cfg(target_os = "android")]
-fn open_uri(app: &tauri::AppHandle, uri: &str, mode: &str) -> Result<File> {
-    crate::android::open(app, uri, mode)
+fn open_uri(uri: &str, mode: &str) -> Result<File> {
+    crate::android::open(uri, mode)
 }
 
 #[cfg(not(target_os = "android"))]
-fn open_uri(_app: &tauri::AppHandle, _uri: &str, _mode: &str) -> Result<File> {
-    Err(Error::invalid("This kind of address only works on Android."))
+fn open_uri(_uri: &str, _mode: &str) -> Result<File> {
+    Err(cryptainer_core::Error::invalid("This kind of address only works on Android."))
 }
 
 /// Where an export is written. A partial file never takes the final name.
@@ -119,15 +119,15 @@ enum Target {
         to: PathBuf,
     },
     #[cfg_attr(not(target_os = "android"), allow(dead_code))]
-    Uri(tauri::AppHandle, String),
+    Uri(String),
 }
 
-pub fn create(app: &tauri::AppHandle, to: &str) -> Result<Output> {
+pub fn create(to: &str) -> Result<Output> {
     if to.starts_with("content://") {
-        let file = open_uri(app, to, "w")?;
+        let file = open_uri(to, "w")?;
         return Ok(Output {
             file,
-            target: Target::Uri(app.clone(), to.into()),
+            target: Target::Uri(to.into()),
         });
     }
     create_path(to)
@@ -165,7 +165,7 @@ impl Output {
                     remove(&part);
                     e.into()
                 }),
-            Target::Uri(_, uri) => Ok(uri),
+            Target::Uri(uri) => Ok(uri),
         }
     }
 
@@ -174,7 +174,7 @@ impl Output {
         match self.target {
             Target::Path { part, .. } => remove(&part),
             #[cfg(target_os = "android")]
-            Target::Uri(app, uri) => crate::android::remove(&app, &uri),
+            Target::Uri(uri) => crate::android::remove(&uri),
             #[cfg(not(target_os = "android"))]
             Target::Uri(..) => {}
         }
@@ -203,11 +203,11 @@ impl Sink for Output {
 }
 
 #[cfg(target_os = "android")]
-pub fn create_in(app: &tauri::AppHandle, tree: &str, name: &str) -> Result<Output> {
-    let (file, uri) = crate::android::create_in(app, tree, name, crate::mime::of(name))?;
+pub fn create_in(tree: &str, name: &str) -> Result<Output> {
+    let (file, uri) = crate::android::create_in(tree, name, crate::mime::of(name))?;
     Ok(Output {
         file,
-        target: Target::Uri(app.clone(), uri),
+        target: Target::Uri(uri),
     })
 }
 

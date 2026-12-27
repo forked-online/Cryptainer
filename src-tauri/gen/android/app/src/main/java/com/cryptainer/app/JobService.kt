@@ -23,7 +23,7 @@ class JobService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     if (intent?.action == STOP) {
-      BridgePlugin.tell("stop")
+      Background.tell("stop")
       return START_NOT_STICKY
     }
     val shown = current
@@ -43,7 +43,7 @@ class JobService : Service() {
 
   /** Android 15 allows six hours a day. */
   override fun onTimeout(startId: Int, type: Int) {
-    BridgePlugin.tell("stop")
+    Background.tell("stop")
     stopSelf()
   }
 
@@ -61,20 +61,21 @@ class JobService : Service() {
 
     @Volatile private var current: Notification? = null
 
-    fun handle(context: Context, args: ServiceArgs) {
+    @Synchronized
+    fun handle(context: Context, action: String, title: String, text: String, percent: Int) {
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       if (Build.VERSION.SDK_INT >= 26) {
         manager.createNotificationChannel(NotificationChannel("progress", "Progress", NotificationManager.IMPORTANCE_LOW))
         manager.createNotificationChannel(NotificationChannel("result", "Finished", NotificationManager.IMPORTANCE_DEFAULT))
       }
-      when (args.action) {
+      when (action) {
         "start" -> {
           manager.cancel(FINISHED)
-          current = running(context, args)
+          current = running(context, title, text, percent)
           ContextCompat.startForegroundService(context, Intent(context, JobService::class.java))
         }
         "update" -> if (current != null) {
-          val next = running(context, args)
+          val next = running(context, title, text, percent)
           current = next
           manager.notify(RUNNING, next)
         }
@@ -82,29 +83,29 @@ class JobService : Service() {
           current = null
           context.stopService(Intent(context, JobService::class.java))
           manager.cancel(RUNNING)
-          manager.notify(FINISHED, base(context, "result", args).setAutoCancel(true).build())
+          manager.notify(FINISHED, base(context, "result", title, text).setAutoCancel(true).build())
         }
       }
     }
 
-    private fun base(context: Context, channel: String, args: ServiceArgs): NotificationCompat.Builder {
+    private fun base(context: Context, channel: String, title: String, text: String): NotificationCompat.Builder {
       val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       return NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
-        .setContentTitle(args.title)
-        .setContentText(args.text)
+        .setContentTitle(title)
+        .setContentText(text)
         // The container's name stays off the lock screen.
         .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
         .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
     }
 
-    private fun running(context: Context, args: ServiceArgs): Notification {
+    private fun running(context: Context, title: String, text: String, percent: Int): Notification {
       val stop = Intent(context, JobService::class.java).setAction(STOP)
       val stopIntent = PendingIntent.getService(context, 1, stop, PendingIntent.FLAG_IMMUTABLE)
-      return base(context, "progress", args)
+      return base(context, "progress", title, text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        .setProgress(100, maxOf(args.percent, 0), args.percent < 0)
+        .setProgress(100, maxOf(percent, 0), percent < 0)
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         .addAction(0, "Stop", stopIntent)
         .build()

@@ -229,7 +229,7 @@ pub async fn start(app: AppHandle, spec: Spec) -> Result<Status> {
         };
         let result = match &marker {
             // A panic must still end the job, or nothing else could ever start.
-            Ok(_) => match tauri::async_runtime::spawn(run(app.clone(), vault.clone(), spec, ctl)).await {
+            Ok(_) => match tauri::async_runtime::spawn(run(vault.clone(), spec, ctl)).await {
                 Ok(result) => result,
                 Err(_) => Err(Error::invalid(
                     "Something went wrong inside Cryptainer. Nothing was changed.",
@@ -292,11 +292,11 @@ async fn watch(app: AppHandle, job: u64) {
     }
 }
 
-fn sources(app: &AppHandle, files: Vec<Picked>) -> Result<Vec<cryptainer_core::Source>> {
-    files.into_iter().map(|f| files::source(app, f)).collect()
+fn sources(files: Vec<Picked>) -> Result<Vec<cryptainer_core::Source>> {
+    files.into_iter().map(files::source).collect()
 }
 
-async fn run(app: AppHandle, vault: Arc<Vault>, spec: Spec, ctl: Arc<Ctl>) -> Result<Value> {
+async fn run(vault: Arc<Vault>, spec: Spec, ctl: Arc<Ctl>) -> Result<Value> {
     match spec {
         Spec::Create {
             name,
@@ -307,7 +307,7 @@ async fn run(app: AppHandle, vault: Arc<Vault>, spec: Spec, ctl: Arc<Ctl>) -> Re
             files,
         } => {
             let password: Password = password.into();
-            let files = sources(&app, files)?;
+            let files = sources(files)?;
             let made = vault
                 .create(
                     CreateRequest {
@@ -330,12 +330,10 @@ async fn run(app: AppHandle, vault: Arc<Vault>, spec: Spec, ctl: Arc<Ctl>) -> Re
             add,
         } => {
             let password: Password = password.into();
-            Ok(json!(
-                vault.edit(&id, password, remove, sources(&app, add)?, ctl).await?
-            ))
+            Ok(json!(vault.edit(&id, password, remove, sources(add)?, ctl).await?))
         }
         Spec::Export { id, to } => {
-            let out = files::create(&app, &to)?;
+            let out = files::create(&to)?;
             let result = match out.file.try_clone() {
                 Ok(file) => vault.export(&id, file, ctl).await,
                 Err(e) => Err(e.into()),
@@ -353,7 +351,7 @@ async fn run(app: AppHandle, vault: Arc<Vault>, spec: Spec, ctl: Arc<Ctl>) -> Re
             let (mut imported, mut failed) = (Vec::new(), Vec::new());
             for (i, f) in files.into_iter().enumerate() {
                 ctl.batch_item(i);
-                let result = match files::open(&app, &f.path) {
+                let result = match files::open(&f.path) {
                     Ok(file) => {
                         vault
                             .import(Box::new(std::io::BufReader::new(file)), f.size, ctl.clone())
@@ -372,9 +370,9 @@ async fn run(app: AppHandle, vault: Arc<Vault>, spec: Spec, ctl: Arc<Ctl>) -> Re
         Spec::Copies { id, files, folder } => {
             #[cfg(target_os = "android")]
             let copies = {
-                let (app, tree) = (app.clone(), folder.clone());
+                let tree = folder.clone();
                 vault
-                    .copy_out(&id, files, ctl, move |name| files::create_in(&app, &tree, name))
+                    .copy_out(&id, files, ctl, move |name| files::create_in(&tree, name))
                     .await?
             };
             #[cfg(not(target_os = "android"))]

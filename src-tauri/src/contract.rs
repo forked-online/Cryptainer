@@ -129,7 +129,11 @@ fn typescript_types_match_what_is_sent() {
         ("specs", "JobSpec[]", specs),
         ("created", "Job", json!(status(json!({ "container": container })))),
         ("edited", "Job", json!(status(json!(saved)))),
-        ("copied", "Job", json!(status(json!({ "copies": [copy], "folder": "/out" })))),
+        (
+            "copied",
+            "Job",
+            json!(status(json!({ "copies": [copy], "folder": "/out" }))),
+        ),
         ("checked", "Job", json!(status(json!(check)))),
     ];
     let mut out = String::from(
