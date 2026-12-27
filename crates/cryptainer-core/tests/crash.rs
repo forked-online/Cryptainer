@@ -5,7 +5,7 @@ use common::*;
 use cryptainer_core::Vault;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const OLD: usize = 5 << 20;
 const NEW: usize = 24 << 20;
@@ -29,8 +29,23 @@ async fn child() {
     }
 }
 
+/// How long one edit takes here, so the kills cover it on any machine.
+async fn one_edit() -> Duration {
+    let dir = tempfile::tempdir().unwrap();
+    let v = Vault::open(dir.path()).await.unwrap();
+    let old = vec![source("old", 1, OLD as u64)];
+    let id = v.create(request("a", old), ctl()).await.unwrap().id;
+    v.unlock(&id, pw(PW), ctl()).await.unwrap();
+    let start = Instant::now();
+    v.edit(&id, pw(PW), vec![], vec![source("new", 2, NEW as u64)], ctl())
+        .await
+        .unwrap();
+    start.elapsed()
+}
+
 #[tokio::test]
 async fn killed_at_any_moment() {
+    let edit = one_edit().await;
     let dir = tempfile::tempdir().unwrap();
     let v = Vault::open(dir.path()).await.unwrap();
     let id = v
@@ -53,7 +68,7 @@ async fn killed_at_any_moment() {
             assert!(child.try_wait().unwrap().is_none(), "the child failed");
             std::thread::sleep(Duration::from_millis(1));
         }
-        std::thread::sleep(Duration::from_micros(round * 2_700));
+        std::thread::sleep(edit.mul_f64(round as f64 / 30.0));
         child.kill().unwrap();
         child.wait().unwrap();
 
@@ -79,6 +94,6 @@ async fn killed_at_any_moment() {
             "round {round}: the list and file disagree"
         );
     }
-    println!("{edited} of 60 ended on the new version; {leftovers} left a file to clean up");
+    println!("one edit takes {edit:?}; {edited} of 60 ended on the new version; {leftovers} left a file to clean up");
     assert!(edited > 0 && leftovers > 0, "the kills didn't land where they matter");
 }
