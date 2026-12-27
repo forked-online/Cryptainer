@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<link rel="icon" href="data:,">
+<title>Cryptainer directions</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:14px/1.45 system-ui,sans-serif;background:#cfd3d8;color:#17191c;overflow:hidden;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+svg{display:block;flex:none}
+/* Review bar: not part of the product */
+.rv{flex:none;height:50px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;background:#17191c;color:#fff;z-index:50}
+.rv select,.rv button{height:36px;border-radius:7px;background:#34383e;padding:0 10px;border:0;font-weight:550}
+.rv option{background:#34383e}
+#stage{flex:1;min-height:0;position:relative;overflow:auto}
+#fit{position:absolute;transform-origin:0 0}
+
+/* Platform tokens */
+.os{--bg:#fff;--bg2:#f3f3f4;--ink:#1b1c1f;--dim:#5b5e66;--line:#dcdde1;--acc:#1c66d0;--on:#fff;--tint:#dfeafb;--bad:#b3261e;--r:8px;--h:34px;--font:system-ui;font-family:var(--font),system-ui,sans-serif;color:var(--ink);position:relative;overflow:hidden;font-variant-numeric:tabular-nums}
+.os.android{--bg:#faf8ff;--bg2:#eeedf6;--ink:#1a1b21;--dim:#45464f;--line:#d3d3de;--acc:#4a5a92;--tint:#dce1ff;--r:20px;--h:48px;--font:Roboto;font-size:16px}
+.os.mac{--bg2:#ececee;--acc:#0060df;--r:7px;--h:30px;--font:-apple-system;font-size:13.5px}
+.os.windows{--bg:#fbfbfb;--bg2:#eef2f7;--acc:#005fb8;--r:4px;--h:34px;--font:"Segoe UI Variable","Segoe UI"}
+.os.linux{--bg:#fafafb;--bg2:#ebebed;--acc:#1c71d8;--r:9px;--h:36px;--font:"Adwaita Sans",Cantarell;font-size:14.5px}
+.dark .os{--bg:#1f2023;--bg2:#2a2b2f;--ink:#f0f0f3;--dim:#b1b4bd;--line:#3e4046;--tint:#2b3d59;--bad:#ffb4ab;--acc:#8ab8ff;--on:#0b2347;color-scheme:dark}
+.dark .os.android{--bg:#121318;--bg2:#22232b;--acc:#b9c3ff;--on:#1a2b60;--tint:#323f77;--line:#45464f}
+.os :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dim{color:var(--dim)}small{font-size:.86em}
+.btn{min-height:var(--h);padding:0 16px;border-radius:var(--r);background:var(--bg2);font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.android .btn{border-radius:99px;padding:0 22px;background:var(--tint)}
+.mac .btn,.windows .btn{background:var(--bg);border:1px solid var(--line);font-weight:450}
+.os .btn.pri{background:var(--acc);color:var(--on);border-color:transparent}
+.os .btn.txt{background:none;border:0;color:var(--acc);padding:0 12px}
+.os .btn.bad{color:var(--bad)}
+.ib{width:calc(var(--h) + 2px);height:calc(var(--h) + 2px);display:grid;place-items:center;border-radius:var(--r)}
+.android .ib{border-radius:50%}.ib:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.in{width:100%;height:calc(var(--h) + 4px);padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg)}
+.android .in{height:56px;border-radius:6px;border-color:var(--dim);padding:0 16px}
+.windows .in{border-bottom:2px solid var(--dim)}
+.lab{display:block;font-weight:550;margin:0 0 6px}.f{margin-bottom:18px}
+.bar{height:6px;border-radius:9px;background:color-mix(in srgb,var(--acc) 22%,transparent);overflow:hidden}.bar i{display:block;height:100%;width:calc(var(--pct,0)*100%);background:var(--acc);border-radius:9px}
+.windows .bar{height:3px}.android .bar{height:8px}
+.col{display:flex;flex-direction:column;min-height:0}.row{display:flex;align-items:center;gap:10px}.grow{flex:1;min-width:0}.scroll{overflow:auto;min-height:0;flex:1}
+.cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thumb{border-radius:6px;overflow:hidden;flex:none;position:relative;background:var(--bg2)}.thumb svg{width:100%;height:100%}
+.level{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.level:last-child{border:0}.level input{width:18px;height:18px;accent-color:var(--acc)}
+
+/* Devices */
+.phone{width:400px;height:840px;border-radius:44px;border:9px solid #17191c;background:var(--bg)}
+.phone.full{width:100%;height:100%;border:0;border-radius:0}
+.desk{width:100%;height:100%}
+.desk.mac{background:#8ea3b4}.desk.windows{background:#8fa8c9}.desk.linux{background:#52667a}
+.mbar{position:absolute;inset:0 0 auto;height:28px;display:flex;align-items:center;gap:18px;padding:0 14px;background:color-mix(in srgb,var(--bg) 82%,transparent);font-size:13px;z-index:3}
+.linux .mbar{background:#101113;color:#fff;justify-content:center;height:30px}
+.mbar .tray{margin-left:auto;display:flex;gap:14px;align-items:center}.linux .tray{position:absolute;right:14px}
+.task{position:absolute;inset:auto 0 0;height:48px;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;align-items:center;justify-content:center;gap:6px;z-index:3}
+.task button,.task span{width:42px;height:42px;border-radius:5px;display:grid;place-items:center;position:relative;overflow:hidden}
+.task button{background:var(--bg)}.task .p{position:absolute;left:5px;right:5px;bottom:2px;width:auto;height:4px;display:block;background:var(--line);border-radius:3px}.task .p i{display:block;height:100%;width:calc(var(--pct,0)*100%);background:#107c10;border-radius:3px}
+.win{position:absolute;left:50%;top:50%;translate:-50% -50%;background:var(--bg);overflow:hidden;box-shadow:0 22px 60px rgb(0 0 0/.36);display:flex;flex-direction:column}
+.mac .win{border-radius:11px}.windows .win{border-radius:8px;margin-top:-22px}.linux .win{border-radius:14px;margin-top:14px}
+.lights{display:flex;gap:8px;padding:0 14px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.caps{display:flex;align-self:stretch;margin-left:auto}.caps button{width:46px;display:grid;place-items:center}.caps button:last-child:hover{background:#c42b1c;color:#fff}
+.x{width:26px;height:26px;border-radius:50%;background:var(--bg2);display:grid;place-items:center}
+.head{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 10px;flex:none}
+.windows .head{min-height:40px;padding-right:0}
+.head b.t{font-weight:650}.linux .head{position:relative}.linux .head b.t{position:absolute;left:50%;translate:-50%}
+
+/* Dialogs follow each platform */
+.veil{position:absolute;inset:0;background:rgb(0 0 0/.38);z-index:10;display:grid;place-items:center}
+.dlg{background:var(--bg);width:min(430px,calc(100% - 28px));max-height:calc(100% - 28px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 14px 50px rgb(0 0 0/.35)}
+.dlg .body{padding:20px;overflow:auto}.dlg h2{font-size:1.25em;font-weight:650}
+.android .veil{place-items:end center}.android .dlg{width:100%;max-height:92%;border-radius:28px 28px 0 0;box-shadow:none}.android .dlg::before{content:"";width:32px;height:4px;border-radius:9px;background:var(--dim);margin:12px auto 0;flex:none}
+.android .foot{display:flex;flex-direction:row-reverse;gap:8px;padding:8px 20px 26px}
+.mac .veil{place-items:start center;background:rgb(0 0 0/.16)}.mac .dlg{border-radius:0 0 10px 10px;margin-top:0}.mac .dlg.in{animation:drop .22s}.mac .foot{display:flex;flex-direction:row-reverse;gap:8px;padding:0 20px 18px}
+.windows .dlg{border-radius:8px}.windows .foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:20px;background:var(--bg2)}
+.linux .dlg{border-radius:14px}.linux .dtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px;gap:8px}.linux .dtop>:last-child{justify-self:end}.linux .dtop>:first-child{justify-self:start}.linux .dtop h2{font-size:1em}
+@keyframes drop{from{translate:0 -30px;opacity:.3}}
+.toast{position:absolute;z-index:12;left:50%;translate:-50%;bottom:26px;background:var(--ink);color:var(--bg);border-radius:8px;padding:12px 18px;width:max-content;max-width:88%}.android .toast{border-radius:5px;bottom:96px;left:16px;right:16px;translate:none;width:auto;max-width:none}
+
+/* System surfaces while in the background */
+.note{background:var(--bg);border-radius:14px;padding:14px 16px;box-shadow:0 10px 34px rgb(0 0 0/.3);width:350px;display:grid;gap:9px}
+.desk .note{position:absolute;z-index:6}.mac .note{right:12px;top:36px}.windows .note{right:12px;bottom:60px;border-radius:8px}.linux .note{left:50%;translate:-50%;top:40px;width:400px}
+.ahome{position:absolute;inset:0;background:#5e7390;padding:max(26px,env(safe-area-inset-top)) 12px 20px;color:#fff;display:flex;flex-direction:column}
+.ahome .clock{font-size:76px;font-weight:300;text-align:center;margin:36px 0 26px;line-height:1}.ahome .note{width:auto;color:var(--ink);border-radius:26px;box-shadow:none}
+.ahome .apps{margin-top:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;justify-items:center;padding:20px}.ahome .apps>*{width:58px;height:58px;border-radius:50%;background:rgb(255 255 255/.28);display:grid;place-items:center}.ahome .apps button{background:#fff;color:#223}
+
+/* 1. Native */
+.n-app{height:100%;background:var(--bg)}
+.n-title{font-size:2em;font-weight:400;padding:18px 20px 14px}
+.n-search{margin:0 16px 10px;height:56px;border-radius:99px;background:var(--bg2);display:flex;align-items:center;gap:14px;padding:0 20px}.n-search input{flex:1;border:0;background:none;height:100%;min-width:0;outline:0}
+.n-list>h3{font-size:.88em;font-weight:600;color:var(--acc);padding:16px 20px 6px}
+.li{width:100%;display:flex;gap:14px;align-items:center;padding:9px 20px;min-height:72px}.li:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.disc{width:44px;height:44px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;flex:none}.disc.on{background:var(--acc);color:var(--on)}
+.fab{position:absolute;right:18px;bottom:26px;height:58px;border-radius:18px;background:var(--tint);padding:0 22px 0 18px;display:flex;align-items:center;gap:12px;font-weight:600;box-shadow:0 3px 10px rgb(0 0 0/.24);z-index:4}
+.n-job{margin:6px 16px;padding:16px;border-radius:22px;background:var(--tint);display:grid;gap:11px;width:calc(100% - 32px)}
+.steps{display:flex;gap:6px;padding:0 20px 18px}.steps i{flex:1;height:4px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--acc)}
+.n-desk{display:grid;grid-template-columns:236px 1fr;flex:1;min-height:0}
+.n-desk aside{background:var(--bg2);display:flex;flex-direction:column;min-height:0}.linux .n-desk aside{border-right:1px solid var(--line)}.windows .n-desk aside{background:var(--bg2)}
+.n-desk .li{min-height:0;padding:7px 10px;border-radius:var(--r);gap:10px}.n-desk .li[aria-current]{background:color-mix(in srgb,var(--ink) 11%,transparent)}.mac .n-desk .li[aria-current]{background:var(--acc);color:var(--on)}.mac .n-desk .li[aria-current] .dim{color:inherit}
+.windows .n-desk .li[aria-current]{box-shadow:inset 3px 0 var(--acc)}
+.side-l{padding:6px 8px;display:grid;gap:2px;align-content:start}
+.side-l h3{font-size:.84em;color:var(--dim);font-weight:600;padding:10px 10px 4px}
+.n-files{display:grid;grid-template-columns:minmax(0,1fr) 290px;flex:1;min-height:0;border-top:1px solid var(--line)}
+.tr{display:grid;grid-template-columns:26px 1fr 84px;gap:10px;align-items:center;width:100%;padding:7px 14px;min-height:36px}.linux .tr{min-height:46px;border-bottom:1px solid var(--line)}
+.tr[aria-pressed=true]{background:var(--tint)}.mac .tr:nth-child(even):not([aria-pressed=true]){background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.insp{border-left:1px solid var(--line);padding:16px;overflow:auto}.insp .thumb{width:100%;aspect-ratio:4/3;margin-bottom:14px}
+.center{display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;height:100%;padding:30px}
+.jf{display:flex;gap:12px;align-items:center;padding:8px 0;min-height:52px}.jf .st{margin-left:auto;color:var(--dim);white-space:nowrap}.jf.done .st{color:var(--acc)}
+.big{font-size:2em;font-weight:500;line-height:1.15;letter-spacing:-.01em}
+
+/* 2. Drop: the surface is the progress bar */
+.d{--co:#1f3fe0;--pa:#fff;height:100%;position:relative;background:var(--pa);color:var(--co);overflow:hidden;display:flex;flex-direction:column}
+.dark .d{--co:#b9c6ff;--pa:#111b52}
+.d .in{border:0;border-radius:0;border-bottom:2px solid currentColor;background:none;padding:0;font-size:1.25em;height:50px;color:inherit}.d .in::placeholder{color:inherit;opacity:.72}
+.d .btn{background:none;border:2px solid currentColor;border-radius:99px;color:inherit;min-height:44px}.d .btn.pri{background:var(--co);color:var(--pa);border-color:var(--co);min-height:56px;font-size:1.15em;width:100%;font-weight:650}
+.d :focus-visible{outline-color:currentColor}
+.d-hd{display:flex;align-items:center;min-height:52px;padding:0 10px 0 22px;flex:none;font-weight:650;gap:4px}.mac .d-hd{padding-left:0}
+.d .ib{border-radius:50%}
+.d-drop{margin:4px 22px 0;flex:1.25;min-height:215px;background:var(--co);color:var(--pa);border-radius:28px;padding:24px;display:flex;flex-direction:column;justify-content:space-between;width:auto}
+.d-drop strong{font-size:2.75rem;line-height:.98;letter-spacing:-.045em;font-weight:680;max-width:7em}
+.d-ls{padding:14px 22px 20px;flex:1;overflow:auto}.d-ls button.r{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;font-size:1.08em;font-weight:550}.d-ls .r span:last-child{margin-left:auto;font-weight:400;font-size:.88em}
+.d-form{padding:8px 22px 22px;flex:1;display:flex;flex-direction:column;overflow:auto}
+.d-num{font-size:3.1rem;font-weight:680;letter-spacing:-.05em;line-height:1}
+.d-run{position:absolute;inset:0;padding:26px 24px;display:flex;flex-direction:column;background:var(--pa);color:var(--co)}
+.d-run.up{background:var(--co);color:var(--pa);clip-path:inset(calc((1 - var(--pct,0))*100%) 0 0 0);pointer-events:none}
+.d-run .sec{font-size:9.5rem;font-weight:660;letter-spacing:-.07em;line-height:.86;margin:auto 0 8px}.d-run .unit{font-size:1.6rem;font-weight:600;margin-bottom:auto}
+
+/* 3. Library: locked things are pixels */
+.l{height:100%;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.l-pager{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding:0 26px;scrollbar-width:none;min-height:0}
+.l-page{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;min-width:0;padding-bottom:8px}
+.cover{position:relative;overflow:hidden;display:block;width:100%;border-radius:18px}.cover>svg{position:absolute;inset:0;width:100%;height:100%}
+.l-page .cover{flex:1;min-height:0}
+.l-name{font-size:1.75em;font-weight:620;letter-spacing:-.025em;line-height:1.1;margin:16px 2px 3px}
+.l-top{display:flex;align-items:center;padding:12px 14px 12px 26px;min-height:64px;flex:none}
+.l-dots{display:flex;gap:7px;justify-content:center;padding:10px 0 24px}.l-dots i{width:7px;height:7px;border-radius:50%;background:var(--dim);opacity:.45}.l-dots i.o{background:var(--acc);opacity:1}
+.mos{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:62px;gap:5px;grid-auto-flow:dense}
+.tile{position:relative;overflow:hidden;grid-column:span 2;grid-row:span 2;border-radius:3px;background:var(--bg2)}.tile.w{grid-column:span 4;grid-row:span 3}.tile.t{grid-row:span 3}
+.tile svg{position:absolute;inset:0;width:100%;height:100%}.tile .px{clip-path:inset(0 0 100% 0);transition:clip-path .5s}.tile.done .px{clip-path:inset(0)}.tile.now{outline:3px solid var(--acc);outline-offset:-3px;z-index:1}
+.tile .cap{position:absolute;inset:auto 0 0;padding:5px 7px;background:var(--bg);font-size:12px}
+.desk .mos{grid-template-columns:repeat(12,1fr);grid-auto-rows:72px}
+.strip{display:flex;gap:10px;padding:4px 18px 14px;overflow-x:auto;flex:none}.strip button{flex:0 0 124px}.strip .cover{height:74px;border-radius:var(--r)}.strip [aria-current] .cover{outline:3px solid var(--acc);outline-offset:2px}.strip b{display:block;margin-top:7px;font-weight:550}
+.lockpane{position:relative;flex:1;overflow:hidden}.lockpane>svg{position:absolute;inset:0;width:100%;height:100%}
+.gate{position:absolute;left:32px;bottom:32px;width:360px;background:var(--bg);padding:22px;border-radius:calc(var(--r) + 4px)}
+.look{position:absolute;inset:0;background:var(--bg);z-index:8;display:flex;flex-direction:column}.look .pic{flex:1;min-height:0;position:relative}.look .pic svg{position:absolute;inset:0;width:100%;height:100%}
+.android .tray-l .btn{padding:0 15px}.look .pic,.insp .thumb{overflow:hidden}.art-p{overflow:visible}
+.tray-l{padding:16px 20px 24px;border-top:1px solid var(--line);flex:none;background:var(--bg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="rv"><label class="sr" for="rd">Direction</label><select id="rd"><option value="native">1. Native</option><option value="drop">2. Drop</option><option value="library">3. Library</option></select><label class="sr" for="ro">Device</label><select id="ro"><option value="android">Android</option><option value="linux">Linux</option><option value="windows">Windows</option><option value="mac">macOS</option></select><button id="rt" aria-label="Switch light and dark">Light</button></header>
+<div id="stage"><div id="fit"></div></div>
+<script>
+// Prototype only. Invented data, nothing is encrypted or stored. Timings are simulated from wall-clock time.
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const I={lock:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',open:'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.7-1.4',plus:'M12 5v14M5 12h14',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l4 4',back:'M19 12H5M11 6l-6 6 6 6',x:'M6 6l12 12M18 6L6 18',gear:'M4 8h9M17 8h3M4 16h3M11 16h9M15 5.5v5M9 13.5v5',check:'M5 12.5l4.5 4.5L19 7.5',down:'M12 4v11M7 11l5 5 5-5M5 20h14',min:'M6 12h12',box:'M6 6h12v12H6z'};
+const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const MB=1e6,size=b=>b>=1e9?(b/1e9).toFixed(1)+' GB':b>=MB?Math.round(b/MB)+' MB':Math.max(1,Math.round(b/1e3))+' KB';
+const n=(c,w)=>c+' '+w+(c===1?'':'s');
+
+/* Sample artwork: photos, papers and notes */
+const PAL=[['#efc9a0','#d9826b','#7a4b63','#2f3d5c'],['#bfe0e8','#6fa9bd','#3a6c7f','#1d3a4a'],['#f3dd9a','#c7a84f','#6e7f45','#33482f'],['#e6d3dd','#b98aa6','#775a86','#3a3458'],['#d9e2ce','#93b08a','#4d7a68','#24473f'],['#f0d7c4','#cf9a78','#8d5a48','#49303a']];
+const rnd=s=>()=>(s=(s*16807+7)%2147483647)/2147483647;
+function art(f){const p=PAL[f.s%PAL.length],r=rnd(f.s*991+13);
+ if(f.k==='doc')return `<svg class="art-p" viewBox="0 0 120 120" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path fill="#fff" d="M-600-10h1320v900H-600z"/><path fill="${p[2]}" d="M14 16h46v7H14z"/>${Array.from({length:9},(_,i)=>`<path fill="#c4c7cd" d="M14 ${34+i*9}h${50+r()*42|0}v3H14z"/>`).join('')}</svg>`;
+ if(f.k==='note')return `<svg class="art-p" viewBox="0 0 120 120" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><path fill="${p[0]}" d="M-600-10h1320v900H-600z"/>${Array.from({length:6},(_,i)=>`<path stroke="${p[3]}" stroke-width="2.5" d="M14 ${24+i*14}h${30+r()*60|0}"/>`).join('')}</svg>`;
+ const y=52+r()*16,sx=20+r()*80;let hills='';for(let k=1;k<4;k++){const b=y+k*13;hills+=`<path fill="${p[k]}" d="M0 ${b}Q${15+r()*20} ${b-22+k*3} ${42+r()*12} ${b-3}T${84} ${b-8}T120 ${b}V120H0z"/>`}
+ return `<svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="${p[0]}" d="M0 0h120v120H0z"/><circle cx="${sx}" cy="${y-22}" r="${7+r()*7}" fill="#fff" opacity=".85"/>${hills}${f.k==='video'?'<circle cx="60" cy="60" r="17" fill="#fff"/><path fill="#17191c" d="M55 51l14 9-14 9z"/>':''}</svg>`}
+function pixels(s,c=6,rw=6){const p=PAL[s%PAL.length],r=rnd(s*577+29);let o='';for(let y=0;y<rw;y++)for(let x=0;x<c;x++){const k=Math.min(3,Math.max(0,Math.floor(y/rw*3.2+r()*1.7-.4)));o+=`<path fill="${p[k]}" d="M${x*10} ${y*10}h10.2v10.2h-10.2z"/>`}return `<svg class="px" viewBox="0 0 ${c*10} ${rw*10}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${o}</svg>`}
+let uid=0;const F=(name,k,b)=>({id:'f'+ ++uid,name,k,b:b*MB,s:uid*7+3});
+const BOX=[
+ {id:'b1',s:1,name:'Tax 2026',when:'20 December',files:[F('Return draft.pdf','doc',2.4),F('Salary slips.pdf','doc',5.1),F('Rent receipts.jpg','photo',11),F('To ask the accountant.txt','note',.004)]},
+ {id:'b2',s:3,name:'Family documents',when:'14 December',files:[F('Passport scan.jpg','photo',4.2),F('Insurance.pdf','doc',1.8),F('House deed.pdf','doc',9.3),F('Birth certificate.pdf','doc',2.2),F('Emergency contacts.txt','note',.002)]},
+ {id:'b3',s:2,name:'Studio footage',when:'2 December',files:[F('Interview take 2.mp4','video',231),F('Shot list.txt','note',.006),F('Poster frame.jpg','photo',3.1)]},
+ {id:'b4',s:5,name:'Recovery codes',when:'28 November',files:[F('Router backup.txt','note',.02),F('Account codes.txt','note',.004)]}];
+const TRIP=()=>[F('Beach walk.mp4','video',312),F('Sunrise.jpg','photo',9),F('Ferry.jpg','photo',8),F('Night market.mp4','video',274),F('Group photo.jpg','photo',12),F('Hotel booking.pdf','doc',1),F('Cliff path.jpg','photo',10),F('Dolphins.mp4','video',418),F('Old fort.jpg','photo',9),F('Flight tickets.pdf','doc',2)];
+const LEVELS=[['Faster',.3,'Good with a long password'],['Balanced',1,'Right for most files'],['Stronger',3,'For your most private files']];
+const RATE=27*MB; // assumed speed for the demo; the app would measure the device
+const S={d:'native',o:'android',dark:matchMedia('(prefers-color-scheme:dark)').matches,boxes:BOX,open:new Set(['b2']),cur:'b2',view:'home',file:null,dlg:null,make:null,job:null,done:null,bg:false,toast:'',err:'',q:'',busy:false};
+const box=i=>S.boxes.find(b=>b.id===i),sum=f=>f.reduce((a,x)=>a+x.b,0),mob=()=>S.o==='android',dev=()=>mob()?'phone':'computer';
+const facts=b=>n(b.files.length,'file')+', '+size(sum(b.files));
+const kids=(f,l)=>LEVELS[l][1]+sum(f)/RATE+1.5;
+const say=s=>s<5?'A few seconds':s<55?`About ${Math.ceil(s/5)*5} seconds`:s<90?'About a minute':`About ${Math.round(s/60)} minutes`;
+const lvl=l=>LEVELS[l][1]<1?'Unlocks almost instantly':`Unlocks in about ${n(LEVELS[l][1],'second')}`;
+
+/* Job: progress comes from bytes finished, never a fake spinner */
+function info(){const j=S.job,t=Math.min((Date.now()-j.t0)/1e3,j.total),k=LEVELS[j.level][1],done=Math.max(0,(t-k)*RATE);let a=0,i=0;while(i<j.files.length&&a+j.files[i].b<=done)a+=j.files[i++].b;
+ const ph=t<k?'Preparing your password':i<j.files.length?`Locking ${j.files[i].name}`:'Checking and saving';
+ return{pct:t/j.total,left:j.total-t,i:t<k?-1:i,ph,bytes:Math.min(done,sum(j.files))}}
+function tick(){const j=S.job;if(!j)return;const v=info();$('#fit').style.setProperty('--pct',v.pct);
+ const set={left:say(v.left)+' left',short:Math.max(1,Math.ceil(v.left))+'s',sec:Math.max(1,Math.ceil(v.left)),unit:Math.ceil(v.left)===1?'second left':'seconds left',phase:v.ph,bytes:`${size(v.bytes)} of ${size(sum(j.files))}`,count:`${Math.max(0,v.i)} of ${n(j.files.length,'file')} locked`};
+ $$('[data-l]').forEach(e=>{const x=String(set[e.dataset.l]);if(e.textContent!==x)e.textContent=x});
+ $$('[data-fi]').forEach(e=>{const i=+e.dataset.fi;e.classList.toggle('done',i<v.i);e.classList.toggle('now',i===v.i);const s=e.querySelector('.st');if(s){const x=i<v.i?'Locked':i===v.i?'Locking':'Waiting';if(s.textContent!==x)s.textContent=x}});
+ $$('[role=progressbar]').forEach(e=>e.setAttribute('aria-valuenow',Math.round(v.pct*100)));
+ if(v.pct>=1){S.job=null;const b={id:'n'+Date.now(),s:4,name:j.name,when:'Just now',files:j.files};S.boxes.unshift(b);S.done={id:b.id,name:b.name,secs:Math.round(j.total)};S.make=null;if(S.view!=='make'&&!S.bg){tell(b.name+' is locked');S.done=null}render()}}
+setInterval(tick,200);
+let tt;function tell(m){S.toast=m;clearTimeout(tt);tt=setTimeout(()=>{S.toast='';$('.toast')?.remove()},3200)}
+
+/* Shared pieces */
+const B=(t,a,c='',v='')=>`<button class="btn ${c}" data-a="${a}" data-v="${v}" id="${a}${v}">${t}</button>`;
+const IB=(i,t,a,v='')=>`<button class="ib" data-a="${a}" data-v="${v}" id="i-${a}${v}" aria-label="${t}">${ic(i,mob()?24:18)}</button>`;
+const bar=()=>'<div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100"><i></i></div>';
+const thumb=(f,w)=>`<span class="thumb" style="width:${w}px;height:${w}px">${art(f)}</span>`;
+const pw=(id='pw',lab='Password')=>`<div class="f"><label class="lab" for="${id}">${lab}</label><input class="in" id="${id}" type="password" autocomplete="off" value="${esc(S.make?S.make.pw:'')}">${S.err?`<p style="color:var(--bad);margin-top:6px" role="alert">${esc(S.err)}</p>`:''}</div>`;
+const levels=()=>`<fieldset style="border:0;padding:0" class="f"><legend class="lab">Protection</legend>${LEVELS.map((l,i)=>`<label class="level"><input type="radio" name="lv" id="lv${i}" value="${i}" ${S.make.level===i?'checked':''}><span class="grow">${l[0]}<br><small class="dim">${l[2]}. ${lvl(i)}.</small></span></label>`).join('')}</fieldset>`;
+const est=()=>`<span data-est>${say(kids(S.make.files,S.make.level))}</span>`;
+const stays=()=>mob()?'You can switch apps or turn off the screen. Progress stays in your notifications.':{mac:'You can close this window. Progress stays in the menu bar.',windows:'You can close this window. Progress stays on the taskbar.',linux:'You can close this window. You’ll get a notification when it’s done.'}[S.o];
+function dialog(title,body,pri,sec='Cancel',act='go'){const p=B(pri,act,'pri'),c=B(sec,'close');return `<div class="veil"><div class="dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}">${S.o==='linux'?`<div class="dtop">${c}<h2>${esc(title)}</h2>${p}</div><div class="body">${body}</div>`:`<div class="body"><h2 style="margin-bottom:16px">${esc(title)}</h2>${body}</div><div class="foot">${p}${c}</div>`}</div></div>`}
+const unlockDlg=()=>dialog('Unlock '+box(S.dlg.id).name,pw()+`<p class="dim"><small>${S.busy?'Checking your password':'Demo: any password works.'}</small></p>`,S.busy?'Unlocking':'Unlock','Cancel','unlock');
+const settingsDlg=()=>{const bio={android:'Unlock with fingerprint',mac:'Unlock with Touch ID',windows:'Unlock with Windows Hello'}[S.o],hide={android:'Hide in recent apps',mac:'Hide from screenshots',windows:'Hide from screenshots'}[S.o];const rows=[['Lock when idle','After 5 minutes'],['Lock when '+(mob()?'the screen turns off':'this computer sleeps'),'On'],bio&&[bio,'Off'],hide?[hide,'On']:['Hide from screenshots','Not available on Linux'],['Tell me when a container is ready','On']].filter(Boolean);return dialog('Settings',rows.map(([a,b])=>`<div class="level" style="cursor:default"><span class="grow">${a}</span><span class="dim">${b}</span></div>`).join(''),'Done','Close','close')};
+const caps=()=>S.o==='windows'?`<span class="caps"><button data-a="hide" aria-label="Minimise">${ic('min',14)}</button><button data-a="noop" aria-label="Maximise">${ic('box',13)}</button><button data-a="hide" aria-label="Close">${ic('x',14)}</button></span>`:'';
+const lights=()=>S.o==='mac'?'<button class="lights" data-a="hide" aria-label="Close window"><i></i><i></i><i></i></button>':'';
+const lx=()=>S.o==='linux'?`<button class="x" data-a="hide" aria-label="Close window">${ic('x',14)}</button>`:'';
+
+/* 1. Native */
+function nMake(){const m=S.make,j=S.job;
+ if(S.done)return {t:'Done',b:`<div class="center"><span class="disc on" style="width:72px;height:72px">${ic('check',34)}</span><p class="big">${esc(S.done.name)} is locked</p><p class="dim">Finished in ${n(S.done.secs,'second')}. Your original files are still where they were.</p></div>`,p:['Done','finish'],s:null,i:3};
+ if(j)return {t:'Locking '+j.name,b:`<p class="big" data-l="left"></p><p class="dim cut" style="margin:6px 0 18px" data-l="phase"></p>${bar()}<p class="dim row" style="justify-content:space-between;margin:9px 0 16px"><span data-l="count"></span><span data-l="bytes"></span></p><p style="background:var(--bg2);border-radius:var(--r);padding:13px 16px;margin-bottom:10px">${stays()}</p>${j.files.map((f,i)=>`<div class="jf" data-fi="${i}">${thumb(f,36)}<span class="cut">${esc(f.name)}</span><span class="st"></span></div>`).join('')}`,p:[S.o==='linux'?'Hide':'Continue in background','bg'],s:['Stop','stop'],i:3};
+ if(m.step===1)return {t:'New container',b:`<div class="f"><label class="lab" for="nm">Name</label><input class="in" id="nm" value="${esc(m.name)}">${S.err?`<p style="color:var(--bad);margin-top:6px" role="alert">${S.err}</p>`:''}</div><div class="row" style="justify-content:space-between"><b>${facts(m)}</b>${B('Add files','add','txt')}</div>${m.files.map((f,i)=>`<div class="jf">${thumb(f,36)}<span class="grow cut">${esc(f.name)}<br><small class="dim">${size(f.b)}</small></span>${IB('x','Remove '+esc(f.name),'rm',i)}</div>`).join('')}`,p:['Next','next'],s:['Cancel','close'],i:1};
+ return {t:'Protect it',b:`${pw()}${levels()}<div style="background:var(--tint);border-radius:var(--r);padding:14px 18px"><b>${est()}</b> to lock ${facts(m)} on this ${dev()}.<br><small class="dim">You can keep using your ${dev()} while it runs.</small></div>`,p:['Lock files','start'],s:['Back','prev'],i:2}}
+function native(){
+ const list=q=>S.boxes.filter(b=>b.name.toLowerCase().includes(S.q.toLowerCase())&&S.open.has(b.id)===q);
+ const jobcard=S.job?`<button class="n-job" data-a="showjob" id="jobcard"><b>Locking ${esc(S.job.name)}</b>${bar()}<span data-l="left"></span></button>`:'';
+ if(mob()){
+  if(S.view==='make'){const x=nMake();return `<div class="n-app col"><div class="head" style="min-height:64px">${S.job||S.done?'<span style="width:10px"></span>':IB('back','Back',x.s[1])}<b class="t" style="font-size:1.3em;font-weight:500">${esc(x.t)}</b></div><div class="steps" role="img" aria-label="Step ${x.i} of 3">${[1,2,3].map(i=>`<i class="${i<=x.i?'on':''}"></i>`).join('')}</div><div class="scroll" style="padding:4px 20px 20px">${x.b}</div><div class="row" style="padding:12px 20px 26px;justify-content:flex-end">${x.s&&S.job?B(...x.s,'txt bad'):''}${B(...x.p,'pri')}</div></div>`}
+  if(S.view==='box'){const b=box(S.cur),f=b.files.find(x=>x.id===S.file);if(f)return `<div class="n-app col"><div class="head" style="min-height:64px">${IB('back','Back to files','unfile')}<span class="grow cut">${esc(f.name)}</span>${IB('down','Save a copy','save',f.id)}</div><div class="grow" style="position:relative">${art(f).replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div><p class="dim" style="padding:18px 20px 30px">${size(f.b)}. Viewing doesn’t save a copy to this phone.</p></div>`;
+   return `<div class="n-app col"><div class="head" style="min-height:64px">${IB('back','Back','home')}<span class="grow"></span></div><h1 class="n-title" style="padding-top:0">${esc(b.name)}</h1><div class="scroll">${b.files.map(f=>`<button class="li" data-a="file" data-v="${f.id}" id="${f.id}">${thumb(f,48)}<span class="grow"><span class="cut" style="display:block">${esc(f.name)}</span><small class="dim">${size(f.b)}</small></span></button>`).join('')}</div><button class="fab" data-a="lock" id="lockfab">${ic('lock',24)}Lock</button></div>`}
+  const li=b=>`<button class="li" data-a="pick" data-v="${b.id}" id="${b.id}"><span class="disc ${S.open.has(b.id)?'on':''}">${ic(S.open.has(b.id)?'open':'lock',22)}</span><span class="grow"><span class="cut" style="display:block">${esc(b.name)}</span><small class="dim">${facts(b)}</small></span></button>`;
+  return `<div class="n-app col"><div class="row" style="padding-right:10px"><h1 class="n-title grow">Cryptainer</h1>${IB('gear','Settings','settings')}</div><div class="n-search">${ic('search',22)}<input id="q" aria-label="Search containers" placeholder="Search containers" value="${esc(S.q)}"></div><div class="scroll n-list" style="padding-bottom:100px">${jobcard}${list(true).length?`<h3>Open now</h3>${list(true).map(li).join('')}`:''}<h3>Locked</h3>${list(false).map(li).join('')||'<p class="dim" style="padding:8px 20px">Nothing here.</p>'}</div>${S.job?'':`<button class="fab" data-a="new" id="new">${ic('plus',24)}New</button>`}</div>`}
+ const b=box(S.cur),isO=b&&S.open.has(b.id),f=isO&&(b.files.find(x=>x.id===S.file)||b.files[0]);
+ const li=x=>`<button class="li" data-a="pick" data-v="${x.id}" id="${x.id}" ${S.cur===x.id?'aria-current="true"':''}>${ic(S.open.has(x.id)?'open':'lock',17)}<span class="grow cut">${esc(x.name)}</span></button>`;
+ const title=`<b class="t">${esc(b?.name||'Cryptainer')}</b>`,acts=(isO?B('Save copies','save')+B('Lock','lock'):'');
+ const side=`<aside>${S.o==='windows'?'':`<div class="head">${lights()}${S.o==='linux'?`${IB('gear','Settings','settings')}<b class="t">Cryptainer</b>`:''}<span class="grow"></span>${IB('plus','New container','new')}</div>`}<div class="scroll side-l">${S.o==='windows'?B(ic('plus',16)+'New container','new','pri'):''}${list(true).length?'<h3>Open</h3>'+list(true).map(li).join(''):''}<h3>Locked</h3>${list(false).map(li).join('')}</div>${S.job?`<button data-a="showjob" id="jobcard" style="padding:14px;display:grid;gap:8px;border-top:1px solid var(--line)"><b class="cut">Locking ${esc(S.job.name)}</b>${bar()}<small data-l="left"></small></button>`:''}${S.o==='linux'?'':`<button class="li" style="margin:8px;width:auto" data-a="settings" id="set">${ic('gear',17)}Settings</button>`}</aside>`;
+ const main=isO?`<div class="n-files"><div class="scroll">${b.files.map(x=>`<button class="tr" data-a="file" data-v="${x.id}" id="${x.id}" aria-pressed="${x===f}">${thumb(x,24)}<span class="cut">${esc(x.name)}</span><span class="dim" style="text-align:right">${size(x.b)}</span></button>`).join('')}</div><section class="insp" aria-label="Preview"><div class="thumb">${art(f)}</div><b>${esc(f.name)}</b><p class="dim" style="margin:4px 0 14px">${size(f.b)}</p><p class="dim"><small>Viewing doesn’t save a copy to this computer.</small></p></section></div>`:`<div class="center">${ic('lock',42)}<p class="big">${esc(b?.name||'')}</p><p class="dim">${b?facts(b):''}</p>${B('Unlock','askpw','pri')}</div>`;
+ let sheet='';if(S.view==='make'){const x=nMake();sheet=`<div class="veil"><div class="dlg" style="width:480px;height:${S.done?'auto':'560px'}" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">${S.o==='linux'?`<div class="dtop">${x.s?B(...x.s):'<i></i>'}<h2>${esc(x.t)}</h2>${B(...x.p,'pri')}</div>`:''}<div class="body grow">${S.o==='linux'?'':`<h2 style="margin-bottom:16px">${esc(x.t)}</h2>`}${x.b}</div>${S.o==='linux'?'':`<div class="foot">${B(...x.p,'pri')}${x.s?B(...x.s):''}</div>`}</div></div>`}
+ return win(1060,664,`${S.o==='windows'?`<div class="head"><span style="padding-left:8px">Cryptainer</span>${caps()}</div>`:''}<div class="n-desk">${side}<div class="col"><div class="head" style="padding:0 14px">${title}<span class="grow"></span>${acts}${lx()}</div>${main}</div></div>${sheet}`)}
+
+/* 2. Drop */
+function drop(){let h;const hd=(l,r='')=>`<div class="d-hd">${lights()}${l}<span class="grow"></span>${r}${lx()}${caps()}</div>`,m=S.make,j=S.job;
+ if(S.view==='make'&&S.done)h=`<div class="d" style="background:var(--co);color:var(--pa)">${hd('')}<div class="d-form" style="justify-content:space-between"><div>${ic('lock',54)}</div><div><p class="d-num" style="overflow-wrap:anywhere">${esc(S.done.name)} is locked.</p><p style="margin:16px 0 26px;font-size:1.1em">It took ${n(S.done.secs,'second')}. Your originals haven’t moved.</p>${B('Done','finish')}</div></div></div>`;
+ else if(S.view==='make'&&j){const layer=(c,hid)=>`<div class="d-run ${c}" ${hid?'aria-hidden="true"':''}><p style="font-size:1.25em;font-weight:650" class="cut">${esc(j.name)}</p><p class="cut" data-l="phase"></p><p class="sec" data-l="sec"></p><p class="unit" data-l="unit"></p><p data-l="count"></p><p style="margin:2px 0 18px">${stays()}</p><div class="row">${hid?'<span class="btn grow">Hide</span><span class="btn">Stop</span>':B('Hide','bg','grow')+B('Stop','stop')}</div></div>`;h=`<div class="d" role="progressbar" aria-label="Locking ${esc(j.name)}" aria-valuemin="0" aria-valuemax="100">${layer('')}${layer('up',1)}</div>`}
+ else if(S.view==='make')h=`<div class="d">${hd(IB('back','Back','close'))}<div class="d-form"><p class="d-num">${n(m.files.length,'file')}</p><p style="font-size:1.15em;margin:8px 0 14px">${size(sum(m.files))}. ${est()} to lock.</p><div style="display:flex;gap:5px;margin-bottom:22px;overflow:hidden;flex:none">${m.files.slice(0,7).map(f=>thumb(f,46)).join('')}</div><label class="sr" for="nm">Name</label><input class="in" id="nm" placeholder="Name" value="${esc(m.name)}"><label class="sr" for="pw">Password</label><input class="in" style="margin-top:10px" id="pw" type="password" autocomplete="off" placeholder="Password, 8 characters or more" value="${esc(m.pw)}">${S.err?`<p role="alert" style="margin-top:9px;font-weight:650">${S.err}</p>`:''}<div class="row" style="margin:18px 0;flex-wrap:wrap" role="group" aria-label="Protection">${LEVELS.map((l,i)=>`<button class="btn" style="padding:0 14px;${m.level===i?'background:var(--co);color:var(--pa);border-color:var(--co)':''}" aria-pressed="${m.level===i}" data-a="lv" data-v="${i}" id="lv${i}">${l[0]}</button>`).join('')}</div><p style="margin-bottom:18px"><small>${LEVELS[m.level][2]}. ${lvl(m.level)}.</small></p><div style="margin-top:auto">${B('Lock files','start','pri')}</div></div></div>`;
+ else if(S.view==='box'){const b=box(S.cur),f=b.files.find(x=>x.id===S.file);h=`<div class="d">${hd(IB('back','Back',f?'unfile':'home'),f?IB('down','Save a copy','save',f.id):'')}${f?`<div class="grow" style="position:relative;margin:0 22px;border-radius:22px;overflow:hidden">${art(f).replace('<svg','<svg style="position:absolute;inset:0;width:100%;height:100%"')}</div><p style="padding:16px 22px 26px"><b>${esc(f.name)}</b><br>${size(f.b)}. Only you can see this.</p>`:`<p class="d-num" style="padding:4px 22px 8px;overflow-wrap:anywhere">${esc(b.name)}</p><div class="d-ls">${b.files.map(x=>`<button class="r" data-a="file" data-v="${x.id}" id="${x.id}">${thumb(x,36)}<span class="cut">${esc(x.name)}</span><span>${size(x.b)}</span></button>`).join('')}</div><div style="padding:0 22px 24px">${B('Lock','lock','pri')}</div>`}</div>`}
+ else h=`<div class="d">${hd('Cryptainer',IB('gear','Settings','settings'))}<button class="d-drop" data-a="${j?'showjob':'new'}" id="new">${j?`<strong data-l="left"></strong><span><b>Locking ${esc(j.name)}</b><br><span data-l="count"></span></span>`:`${ic('plus',44)}<strong>${mob()?'Choose files to lock':'Drop files to lock'}</strong>`}</button><div class="d-ls">${S.boxes.map(b=>`<button class="r" data-a="pick" data-v="${b.id}" id="${b.id}">${ic(S.open.has(b.id)?'open':'lock',20)}<span class="cut">${esc(b.name)}</span><span>${S.open.has(b.id)?'Open':size(sum(b.files))}</span></button>`).join('')}</div></div>`;
+ return mob()?h:win(410,640,h)}
+
+/* 3. Library */
+const SH=['w','t','','','','t','','w','',''];
+const tiles=(fs,mode)=>`<div class="mos">${fs.map((f,i)=>`<${mode==='job'?'div':'button'} class="tile ${SH[i%10]}" ${mode==='job'?`data-fi="${i}"`:`data-a="${mode==='pick'?'rm':'file'}" data-v="${mode==='pick'?i:f.id}" id="t${f.id}" aria-label="${mode==='pick'?'Remove ':''}${esc(f.name)}"`}>${art(f)}${mode==='job'?pixels(f.s):''}${f.k==='doc'||f.k==='note'?`<span class="cap cut">${esc(f.name)}</span>`:''}</${mode==='job'?'div':'button'}>`).join('')}</div>`;
+function library(){const m=S.make,j=S.job,b=box(S.cur);let body;
+ const look=()=>{const f=b?.files.find(x=>x.id===S.file);return f&&S.view!=='make'?`<div class="look"><div class="l-top">${IB('back','Back','unfile')}<span class="grow cut">${esc(f.name)}</span>${IB('down','Save a copy','save',f.id)}</div><div class="pic">${art(f)}</div></div>`:''};
+ const makeTop=t=>`<div class="l-top"><h1 class="grow cut" style="font-size:1.5em;font-weight:620;letter-spacing:-.02em">${t}</h1>${S.job||S.done?'':IB('x','Close','close')}</div>`;
+ const make=()=>S.done?`<div class="lockpane">${pixels(4,mob()?8:18,mob()?16:11)}<div class="gate" style="${mob()?'left:16px;right:16px;width:auto;bottom:26px':''}"><p class="big" style="font-size:1.6em">${esc(S.done.name)} is locked</p><p class="dim" style="margin:8px 0 18px">Took ${n(S.done.secs,'second')}. Your original files are still where they were.</p>${B('Done','finish','pri')}</div></div>`
+  :j?`${makeTop('Locking '+esc(j.name))}<div class="scroll" style="padding:0 18px 14px">${tiles(j.files,'job')}</div><div class="tray-l"><p class="big" style="font-size:1.6em" data-l="left"></p><p class="dim cut" style="margin:3px 0 10px" data-l="phase"></p>${bar()}<p class="dim" style="margin:12px 0 14px"><small>${stays()}</small></p><div class="row">${B('Keep browsing','leave','pri')}${mob()?B('Leave app','bg'):B('Close window','bg')}<span class="grow"></span>${B('Stop','stop','txt bad')}</div></div>`
+  :m.step===1?`${makeTop('What are you locking?')}<div class="scroll" style="padding:0 18px 14px">${tiles(m.files,'pick')}</div><div class="tray-l"><p style="margin-bottom:12px"><b>${facts(m)}</b> <span class="dim">Select one to remove it.</span></p>${S.err?`<p role="alert" style="color:var(--bad);margin-bottom:8px">${S.err}</p>`:''}<div class="row">${B('Add files','add')}<span class="grow"></span>${B('Next','next','pri')}</div></div>`
+  :`${makeTop('Name it and lock it')}<div class="scroll" style="padding:0 20px 14px;${mob()?'':'max-width:480px'}"><div class="f"><label class="lab" for="nm">Name</label><input class="in" id="nm" value="${esc(m.name)}"></div>${pw()}${levels()}</div><div class="tray-l"><p style="margin-bottom:12px"><b>${est()}</b> <span class="dim">for ${facts(m)}. It can run in the background.</span></p><div class="row">${B('Back','prev')}<span class="grow"></span>${B('Lock files','start','pri')}</div></div>`;
+ const jobline=j&&S.view!=='make'?`<button data-a="showjob" id="jobcard" style="display:grid;gap:7px;padding:10px 26px 14px;width:100%"><span class="row"><b class="grow cut">Locking ${esc(j.name)}</b><span data-l="left"></span></span>${bar()}</button>`:'';
+ if(mob()){
+  if(S.view==='make')return `<div class="l">${make()}</div>`;
+  if(S.view==='box')return `<div class="l"><div class="l-top" style="padding-left:14px">${IB('back','Back','home')}<h1 class="grow cut" style="font-size:1.35em;font-weight:600">${esc(b.name)}</h1>${B('Lock','lock')}</div><div class="scroll" style="padding:0 5px 24px">${tiles(b.files)}</div>${look()}</div>`;
+  return `<div class="l"><div class="l-top"><span class="grow" style="font-weight:600">Cryptainer</span>${IB('gear','Settings','settings')}${j?'':IB('plus','New container','new')}</div>${jobline}<div class="l-pager" id="pager">${S.boxes.map(x=>`<button class="l-page" data-a="pick" data-v="${x.id}" id="${x.id}"><span class="cover">${S.open.has(x.id)?art(x.files[0]):pixels(x.s,7,10)}</span><span class="l-name">${esc(x.name)}</span><span class="dim">${S.open.has(x.id)?'Open':'Locked'}, ${facts(x)}</span></button>`).join('')}</div><div class="l-dots" aria-hidden="true">${S.boxes.map((_,i)=>`<i class="${i?'':'o'}"></i>`).join('')}</div></div>`}
+ const isO=b&&S.open.has(b.id);
+ body=S.view==='make'?make():`<div class="strip">${S.boxes.map(x=>`<button data-a="show" data-v="${x.id}" id="${x.id}" ${x.id===S.cur?'aria-current="true"':''}><span class="cover">${S.open.has(x.id)?art(x.files[0]):pixels(x.s,10,6)}</span><b class="cut">${esc(x.name)}</b></button>`).join('')}</div>${jobline}${isO?`<div class="scroll" style="padding:4px 18px 18px"><div class="row" style="margin-bottom:12px"><h1 class="grow" style="font-size:1.6em;font-weight:620;letter-spacing:-.02em">${esc(b.name)}</h1>${B('Lock','lock')}</div>${tiles(b.files)}</div>`:`<div class="lockpane">${pixels(b.s,20,10)}<div class="gate"><p class="big" style="font-size:1.6em">${esc(b.name)}</p><p class="dim" style="margin:4px 0 16px">${facts(b)}</p>${pw()}<div class="row">${B(S.busy?'Unlocking':'Unlock','unlock','pri')}<small class="dim">Demo: any password works.</small></div></div></div>`}`;
+ return win(1080,684,`<div class="head">${lights()}<b class="t" style="${S.o==='windows'?'padding-left:8px':''}">Cryptainer</b><span class="grow"></span>${IB('gear','Settings','settings')}${j||S.view==='make'?'':IB('plus','New container','new')}${lx()}${caps()}</div><div class="l" style="flex:1;min-height:0;height:auto">${body}${look()}</div>`)}
+
+/* System shell */
+const clock=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const overlay=()=>(S.dlg?S.dlg.t==='set'?settingsDlg():unlockDlg():'')+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+const win=(w,h,c)=>`<section class="win" style="width:${w}px;height:${h}px" aria-label="Cryptainer window">${c}${overlay()}</section>`;
+const notif=()=>S.job?`<div class="note"><small class="dim">Cryptainer</small><b>Locking ${esc(S.job.name)}</b>${bar()}<span class="row dim" style="justify-content:space-between"><span data-l="left"></span><span data-l="count"></span></span><div class="row">${B('Open','fg','txt')}${B('Stop','stop','txt')}</div></div>`:S.done?`<div class="note"><small class="dim">Cryptainer</small><b>${esc(S.done.name)} is locked</b><span class="dim">Finished in ${n(S.done.secs,'second')}.</span><div class="row">${B('Open','fg','txt')}</div></div>`:'';
+function shell(){const app={native,drop,library}[S.d];
+ if(mob())return `<div class="os android phone ${innerWidth<700?'full':''}">${S.bg?`<div class="ahome"><p class="clock">${clock()}</p>${notif()}<div class="apps"><span></span><span></span><span></span><button data-a="fg" aria-label="Open Cryptainer">${ic('lock',26)}</button></div></div>`:app()+overlay()}</div>`;
+ const tray=S.job?`<button data-a="fg" class="row" style="gap:6px">${ic('lock',15)}<span data-l="short"></span></button>`:'';
+ return `<div class="os desk ${S.o}">${S.o==='windows'?`<div class="task"><span style="background:#0078d4"></span><button data-a="fg" aria-label="Cryptainer">${ic('lock',22)}${S.job?'<span class="p"><i></i></span>':''}</button></div>`:`<div class="mbar">${S.o==='mac'?'<b>Cryptainer</b><span>File</span><span>Edit</span><span>View</span>':'<span>'+clock()+'</span>'}<span class="tray">${tray}${S.o==='mac'?'<span>'+clock()+'</span>':''}</span></div>`}${S.bg?notif()||`<div class="center">${B('Open Cryptainer','fg')}</div>`:app()}</div>`}
+function render(focus){const a=document.activeElement,id=focus||a?.id;let c;try{c=a.selectionStart}catch{}
+ const keep=$('#pager')?.scrollLeft,sc=$('.dlg .body,.scroll,.d-form')?.scrollTop;
+ document.body.classList.toggle('dark',S.dark);$('#rt').textContent=S.dark?'Dark':'Light';$('#rd').value=S.d;$('#ro').value=S.o;
+ const had=$('.dlg');$('#fit').innerHTML=shell();if(!had)$('.dlg')?.classList.add('in');fit();tick();
+ if(keep&&$('#pager'))$('#pager').scrollLeft=keep;if(sc&&!focus){const e=$('.dlg .body,.scroll,.d-form');if(e)e.scrollTop=sc}
+ const e=id&&document.getElementById(id);if(e){e.focus({preventScroll:true});if(c!=null&&!focus)try{e.setSelectionRange(c,c)}catch{}}
+ const pg=$('#pager');if(pg)pg.onscroll=()=>{const i=Math.round(pg.scrollLeft/(pg.clientWidth-38));$$('.l-dots i').forEach((d,k)=>d.classList.toggle('o',k===i))};
+ history.replaceState(null,'',`#${S.d}/${S.o}`)}
+function fit(){const s=$('#stage'),f=$('#fit'),W=s.clientWidth,H=s.clientHeight;if(mob()&&innerWidth<700){f.style.cssText=`inset:0;transform:none;--pct:${f.style.getPropertyValue('--pct')||0}`;return}
+ const w=mob()?400:1240,h=mob()?840:790,min=innerWidth<700?.58:0,k=Math.max(min,Math.min(mob()?1:1.3,(W-(mob()?20:0))/w,(H-(mob()?20:0))/h)),fw=mob()?w:Math.max(w,W/k),fh=mob()?h:Math.max(h,H/k);f.style.cssText=`left:${Math.max(0,(W-fw*k)/2)}px;top:${Math.max(0,(H-fh*k)/2)}px;transform:scale(${k});width:${fw}px;height:${fh}px;--pct:${f.style.getPropertyValue('--pct')||0}`}
+
+/* Small screens: start a desktop preview at the window, not the empty wallpaper */
+function aim(){const s=$('#stage'),w=$('.win');s.scrollTo(0,0);if(!w||innerWidth>=700)return;const a=w.getBoundingClientRect(),b=s.getBoundingClientRect();s.scrollTo(a.left-b.left-12,a.top-b.top-60)}
+const pull=()=>{const m=S.make;if(!m)return;const a=$('#nm'),b=$('#pw');if(a)m.name=a.value;if(b)m.pw=b.value};
+const A={noop(){},
+ new(){S.make={step:1,name:'Goa trip',files:TRIP(),level:1,pw:''};S.err='';S.done=null;S.view='make';render()},
+ add(){pull();S.make.files.push(F('Extra photo.jpg','photo',14));render()},rm(v){pull();S.make.files.splice(+v,1);render()},
+ next(){pull();if(S.d!=='library'&&!S.make.name.trim()){S.err='Give it a name.';return render('nm')}if(!S.make.files.length){S.err='Add at least one file.';return render()}S.err='';S.make.step=2;render('pw')},prev(){pull();S.err='';S.make.step=1;render()},
+ lv(v){pull();S.make.level=+v;render()},
+ start(){pull();const m=S.make;if(!m.name.trim()){S.err='Give it a name.';return render('nm')}if(m.pw.length<8){S.err=`Use at least 8 characters. This has ${m.pw.length}.`;return render('pw')}S.err='';S.job={name:m.name.trim(),files:m.files,level:m.level,t0:Date.now(),total:kids(m.files,m.level)};m.pw='';render()},
+ bg(){S.bg=true;S.view='home';render()},hide(){S.bg=true;S.view=S.view==='make'?'home':S.view;if(!S.job)S.make=null;render()},leave(){S.view='home';render()},
+ fg(){S.bg=false;if(S.job||S.done)S.view='make';render()},showjob(){S.view='make';render()},
+ stop(){S.job=null;S.make=null;S.view='home';S.bg=false;tell('Stopped. Your original files are unchanged.');render()},
+ finish(){S.cur=S.done.id;S.done=null;S.make=null;S.view='home';render(S.cur)},
+ pick(v){S.cur=v;S.file=null;if(S.open.has(v)){S.view='box';render()}else{S.dlg={t:'pw',id:v};S.err='';render('pw')}},
+ show(v){S.cur=v;S.file=null;S.err='';render()},askpw(){A.pick(S.cur)},
+ unlock(){const v=$('#pw').value;if(!v){S.err='Enter the password.';return render('pw')}if(S.busy)return;S.busy=true;S.err='';render();setTimeout(()=>{S.busy=false;S.dlg=null;S.open.add(S.cur);S.view='box';render()},700)},
+ lock(){S.open.delete(S.cur);S.view='home';S.file=null;tell(box(S.cur).name+' locked');render()},
+ file(v){S.file=v;render()},unfile(){S.file=null;render()},home(){S.view='home';render()},save(){tell('Saved to Downloads. That copy is not encrypted.');render()},
+ settings(){S.dlg={t:'set'};render('close')},close(){S.dlg=null;S.err='';if(S.view==='make'&&!S.job){S.view='home';S.make=null}render()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;S.toast='';$('.toast')?.remove();A[b.dataset.a](b.dataset.v)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.name==='lv'){S.make.level=+t.value;$$('[data-est]').forEach(x=>x.textContent=say(kids(S.make.files,S.make.level)))}
+ if(t.id==='rd'||t.id==='ro'){S[t.id==='rd'?'d':'o']=t.value;S.dlg=null;S.bg=false;S.file=null;if(S.view==='box')S.view='home';render();aim()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pw')(S.make?A.start:A.unlock)();if(e.key==='Escape'&&(S.dlg||(S.view==='make'&&!S.job&&!S.done)))A.close();else if(e.key==='Escape'&&S.file)A.unfile()
+ if(e.key==='Tab'&&$('.dlg')){const f=[...$('.dlg').querySelectorAll('button,input')],i=f.indexOf(document.activeElement);if(e.shiftKey?i<=0:i===f.length-1){e.preventDefault();f.at(e.shiftKey?-1:0).focus()}}});
+$('#rt').onclick=()=>{S.dark=!S.dark;render()};addEventListener('resize',()=>{fit()});
+const [hd,ho]=location.hash.slice(1).split('/');if(['native','drop','library'].includes(hd))S.d=hd;S.o=['android','linux','windows','mac'].includes(ho)?ho:innerWidth<700?'android':/Win/.test(navigator.userAgent)?'windows':/Mac/.test(navigator.userAgent)?'mac':'linux';
+render();aim();
+</script>
+</body>
+</html>
