@@ -6,6 +6,14 @@
 use crate::jobs::{State, Status};
 use tauri::AppHandle;
 
+fn stopped(kind: &str) -> &'static str {
+    match kind {
+        "copies" => "Stopped. Copies already finished were kept.",
+        "import" => "Stopped. Containers already imported were kept.",
+        _ => "Stopped. Nothing was changed.",
+    }
+}
+
 /// The one line shown outside the window.
 pub fn outcome(s: &Status) -> String {
     let reason = s
@@ -14,7 +22,7 @@ pub fn outcome(s: &Status) -> String {
         .and_then(|e| e["message"].as_str())
         .unwrap_or("Something went wrong.");
     match (s.state, s.kind) {
-        (State::Stopped, _) => "Stopped. Nothing was changed.".into(),
+        (State::Stopped, kind) => stopped(kind).into(),
         (State::Failed, _) => reason.into(),
         (_, "create") => "Locked and checked.".into(),
         (_, "edit") => "Changes saved and checked.".into(),
@@ -147,3 +155,15 @@ mod imp {
 }
 
 pub use imp::*;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stopping_part_way_says_what_was_kept() {
+        assert_eq!(stopped("create"), "Stopped. Nothing was changed.");
+        assert_eq!(stopped("copies"), "Stopped. Copies already finished were kept.");
+        assert_eq!(stopped("import"), "Stopped. Containers already imported were kept.");
+    }
+}

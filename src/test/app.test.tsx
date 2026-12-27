@@ -171,3 +171,23 @@ it('asks before deleting', async () => {
   await user.click(within(screen.getByRole('dialog')).getByText('Delete'));
   await waitFor(() => expect(sidebar().queryByText('Papers')).toBeNull());
 });
+
+it('Android’s Back button steps out one layer at a time, then is left to Android', async () => {
+  let press: (() => void) | null = null;
+  ipc.start = async () => ({ platform: 'android', version: '2', mediaBase: '', problem: null, interrupted: [] });
+  ipc.onBack = async (f) => {
+    press = f;
+    return async () => void (press = null);
+  };
+  const user = await open();
+  expect(press).toBeNull();
+  await unlock(user);
+  await user.click(screen.getByText('beach.jpg'));
+  expect(useApp.getState().file).not.toBeNull();
+  act(() => press?.());
+  expect(useApp.getState().file).toBeNull();
+  expect(useApp.getState().current).not.toBeNull();
+  act(() => press?.());
+  expect(useApp.getState().current).toBeNull();
+  await waitFor(() => expect(press).toBeNull());
+});

@@ -15,8 +15,14 @@ export function ContainerPage({ id }: { id: string }) {
   const narrow = useNarrow();
   const container = containers?.find((c) => c.id === id);
   const opened = open[id];
-  if (!container) return null;
   const viewing = opened && fileById(opened.files, file);
+  const list = useRef<HTMLUListElement>(null);
+  const listed = !!opened && !(narrow && viewing);
+  // The unlock form or the viewer took the focus with it when it went.
+  useEffect(() => {
+    if (listed && document.activeElement === document.body) list.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [listed]);
+  if (!container) return null;
   if (narrow && opened && viewing) return <Viewer id={id} file={viewing} />;
   return (
     <>
@@ -48,7 +54,7 @@ export function ContainerPage({ id }: { id: string }) {
       </header>
       {opened ? (
         <div className={narrow ? 'files' : 'files split'}>
-          <ul className="scroll" aria-label="Files">
+          <ul ref={list} className="scroll" aria-label="Files">
             {opened.files.map((f) => (
               <li key={f.id}>
                 <button className="file" aria-current={file === f.id} onClick={() => view(f.id)}>

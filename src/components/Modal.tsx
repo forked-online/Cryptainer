@@ -21,6 +21,8 @@ export function Modal({ title, onClose, children, actions, onSubmit, step, pinne
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Opening focuses the first thing that can be, which may be the scrolling area.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => dialog?.close();
   }, []);
   const submit = (e: FormEvent) => {

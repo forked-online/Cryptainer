@@ -72,9 +72,14 @@ function headline(job: Job): string {
   }
 }
 
+const KEPT: Partial<Record<Job['kind'], string>> = {
+  copies: 'Copies already finished were kept.',
+  import: 'Containers already imported were kept.',
+};
+
 function Outcome({ job }: { job: Job }) {
   const r = job.result;
-  if (job.state === 'stopped') return <p>{job.kind === 'copies' ? 'Copies already finished were kept.' : 'Nothing was changed. Your files are where they were.'}</p>;
+  if (job.state === 'stopped') return <p>{KEPT[job.kind] ?? 'Nothing was changed. Your files are where they were.'}</p>;
   if (job.state === 'failed') return <p>{job.error?.message}</p>;
   const failed = [
     ...(r?.failed ?? []),

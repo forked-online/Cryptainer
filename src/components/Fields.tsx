@@ -28,6 +28,7 @@ export function TextField({ label, value, onChange, hint, error, autoFocus, maxL
         value={value}
         maxLength={maxLength}
         autoFocus={autoFocus}
+        data-autofocus={autoFocus}
         autoComplete="off"
         onChange={(e) => onChange(e.target.value)}
         aria-invalid={!!error}
@@ -52,6 +53,7 @@ export function PasswordField({ label, value, onChange, hint, error, autoFocus, 
           type={shown ? 'text' : 'password'}
           value={value}
           autoFocus={autoFocus}
+          data-autofocus={autoFocus}
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"
