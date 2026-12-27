@@ -28,4 +28,6 @@ V2 is built on `feature/v2-core`: new core crate, app layer, interface, Android 
 
 **Found and fixed while running it:** notification frozen after swiping the app away (Tauri plugin calls need a window; jobs now use `Background.kt` over JNI) · Back closed the app from the second screen · crash on leaving the Android app · keyboard covered the form · password box not focused on step 2, so typing was lost · a killed export blocked later exports to the same name.
 
+**v1.0.1** (`fix/v1.0.1`, from the released tag, not from `main`): import can no longer write outside the vault, copies stay in their folder, no remote fonts, 8-character check up front. 37 tests pass. The packaged app was not run. The owner tags and releases it; Linux can go now, Android needs the key.
+
 **Core tests:** 20 files of 600 MB (12 GB): peak 72 MB while locking, 29 MB while playing. 60 kills during edits: always a container that opens.

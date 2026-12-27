@@ -210,7 +210,6 @@ pub mod server {
 mod tests {
     use super::*;
     use cryptainer_core::{vault::Password, *};
-    use std::io::Read;
     use std::sync::Arc;
 
     #[test]
@@ -294,7 +293,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[tokio::test]
     async fn local_server_streams_and_refuses() {
-        use std::io::Write;
+        use std::io::{Read, Write};
         let data: Vec<u8> = (0..5_000_000u32).map(|i| (i % 251) as u8).collect();
         let (v, id, token, _dir) = vault("a.mp4", &data).await;
         let port = server::start(v.clone()).unwrap();
