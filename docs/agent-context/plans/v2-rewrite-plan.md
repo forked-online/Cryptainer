@@ -338,14 +338,21 @@ Never trust the stored file offset or the format label. Work out both from the d
 
 ## 8. Decisions
 
-### Needs the owner
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Where is the Android signing key for v1.0.0? (certificate `CN=Cryptainer`) | Find it first. Without it, no update installs over v1.0.0, and uninstalling deletes the containers |
-| 2 | Terminal theme: colours and monospace type on the shared layout, or keep its separate Home screen? | Shared layout. A second Home doubles the work on every feature |
-| 3 | New dependencies: `pdfjs-dist` (about 2 MB), `tauri-plugin-single-instance`, `tauri-plugin-notification`, `jni` (Android), `subtle`; Tauri's `tray-icon` feature | Approve all. Each has no reasonable built-in alternative |
+### Owner decisions, 2026-12-28
+"Implement everything, go with your recommendation."
+| # | Decision |
+|---|---|
+| 1 | Android signing key (`CN=Cryptainer`): **still missing**. Not on the laptop, not on `agent-hub`, not in GitHub secrets. Blocks publishing Android updates, nothing else |
+| 2 | Terminal theme: colours and monospace type on the shared layout |
+| 3 | Dependencies approved. `jni` turned out not to be needed: Tauri's own Android plugin bridge does it |
 
-If the key is lost: ship V2 under a new app ID, installed beside the old app. v1.0.0's export probably fails on Android, but Save copies writes to the old app's own folder, reachable over USB. Users must copy those files out **before** uninstalling. Test this route before telling anyone.
+If the key stays lost: ship V2 under a new app ID, installed beside the old app. v1.0.0's export probably fails on Android, but Save copies writes to the old app's own folder, reachable over USB. Users must copy those files out **before** uninstalling. Test this route before telling anyone.
+
+### Changed while building
+- **Linux streams video too.** Section 3.7 said no loopback server; the test in `research/v2-rewrite-findings.md` (S4) showed the reason was wrong for `preload="metadata"`.
+- Auto-lock runs in Rust, not the page, so it works when the window is frozen or the computer sleeps.
+- A damaged or cut-short container opens, names what is damaged, and lets the rest be saved. v1 refused the whole container.
+- No tray on Linux: the library aborts the app when the desktop has none.
 
 ### Made here; say so to change
 - Keep the Standard protection level. It already exceeds OWASP's minimums, and a stronger one slows every unlock.

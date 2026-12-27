@@ -59,3 +59,4 @@ Thumbs.db
 # UI dev/verification screenshots
 ui-*.png
 playwright
+src-tauri/gen/schemas/

@@ -39,3 +39,15 @@
 - Windows: a hidden window has no taskbar button. GNOME has no tray without an extension. macOS screenshot hiding is unreliable. Reported.
 - WebView2, WKWebView and Android can stream ranges; Android needs wry 0.57.1 or later, which Tauri 2.13 includes. Reported.
 - `pdfjs-dist` must be 6.2.108 or later (CVE-2026-16633). Reported.
+
+## Measured while building (2026-12-28, laptop, debug build with optimised crypto)
+| What | Result |
+|---|---|
+| 20 files x 600 MB in one container | Lock 69 s including the full check, peak memory 72 MB |
+| Unlock that 12 GB container | 0.10 s, 1 MB read |
+| Play two of the videos with seeking (core only) | Peak 29 MB, slowest 64 KB step 6.3 ms |
+| 60 kills at random moments during edits | Every time the container opened, old or new version complete, leftovers swept |
+
+**S4, Linux video (WebKitGTK 2.54.3, GStreamer 1.28.9).** `media:` scheme: fails, error 4. `http://127.0.0.1` with ranges and `preload="metadata"`: plays and seeks a 230 MB file, web process at 130 to 143 MB, no file created in `/var/tmp` or `/tmp` (inotify with a positive control, and `/proc/*/fd` sampling). `preload="auto"` was not tested and must not be used. Other WebKitGTK versions, such as one bundled in an AppImage, are untested.
+
+**Codecs.** This laptop has no `gst-plugins-good` or `gst-libav`, so no WebKitGTK app on it can play MP4. The tests used the signed Arch packages unpacked in `/tmp`. The app must say so clearly, and packages must depend on them.

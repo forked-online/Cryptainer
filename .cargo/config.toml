@@ -1,0 +1,3 @@
+# Without these, 64-bit phones encrypt in software, over ten times slower.
+[target.aarch64-linux-android]
+rustflags = ["--cfg", "aes_armv8", "--cfg", "polyval_armv8"]
