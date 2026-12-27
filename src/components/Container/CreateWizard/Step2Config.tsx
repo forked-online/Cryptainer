@@ -26,8 +26,8 @@ export const Step2Config: React.FC<Step2ConfigProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const handleCreate = () => {
-    if (password.length < 4) {
-      setError('Password must be at least 4 characters');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
     if (password !== confirmPassword) {

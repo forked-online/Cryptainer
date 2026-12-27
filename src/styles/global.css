@@ -3,8 +3,6 @@
    Imports theme tokens, then defines base resets, layout, and utilities.
    ============================================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&display=swap');
-
 @import './themes/prism.css';
 @import './themes/cipher.css';
 @import './themes/terminal.css';

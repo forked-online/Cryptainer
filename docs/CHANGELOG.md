@@ -10,6 +10,16 @@ All notable changes to Cryptainer are documented here.
 ### Fixed
 - Auto-lock reset race condition: `updateActivity` now calls `setIsLocked(false)` before `setLastActivity(Date.now())` to prevent immediate re-trigger when activity events fire while the lock state is still set
 
+## 1.0.1
+
+### Security
+- Importing a `.ctnr` file made to do so could write outside the vault or replace the encrypted file of another container. IDs are now checked and nothing is replaced.
+- Saved copies stay in the chosen folder whatever name a file has.
+- The app no longer loads fonts from Google. It uses the system's.
+
+### Fixed
+- The create screen asks for the 8 characters the app needs, instead of failing after reading every file.
+
 ## 0.1.0 — 2026-06-19
 
 ### v2 Per-File Encryption Format

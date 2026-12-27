@@ -106,9 +106,76 @@ pub fn deserialize(data: &[u8]) -> Result<(ContainerHeader, Vec<u8>)> {
 
 }
 
+/// The ID of an imported container ends up in a file path, so accept only a UUID.
+pub fn container_id(id: &str) -> Result<String> {
+    uuid::Uuid::parse_str(id)
+        .map(|id| id.to_string())
+        .map_err(|_| CryptoError::InvalidFormat("This file has an invalid container ID".into()))
+}
+
+/// Turn a file name from inside a container into one safe path component.
+pub fn safe_file_name(name: &str) -> String {
+    let last = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let clean: String = last
+        .chars()
+        .map(|c| if c.is_control() || r#":*?"<>|"#.contains(c) { '_' } else { c })
+        .collect();
+    match clean.trim_end_matches(['.', ' ']) {
+        "" => "file".into(),
+        name => name.into(),
+    }
+}
+
+/// Write a file that must not exist yet.
+pub fn write_new(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    file.write_all(data).inspect_err(|_| {
+        if let Err(e) = std::fs::remove_file(path) {
+            eprintln!("could not remove an unfinished file: {e}");
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn imported_ids_must_be_uuids() {
+        for bad in ["", "..", "../../x", "/tmp/x", "test-id", "a\\b", "33333333-3333-4333-8333-333333333333/../x"] {
+            assert!(container_id(bad).is_err(), "accepted {bad:?}");
+        }
+        let good = "33333333-3333-4333-8333-3333333333ab";
+        assert_eq!(container_id(&good.to_uppercase()).unwrap(), good);
+    }
+
+    #[test]
+    fn saved_copies_stay_in_the_chosen_folder() {
+        for (name, safe) in [
+            ("photo.jpg", "photo.jpg"),
+            (".env", ".env"),
+            ("../../.bashrc", ".bashrc"),
+            ("/etc/passwd", "passwd"),
+            ("..\\..\\run.bat", "run.bat"),
+            ("C:evil", "C_evil"),
+            ("a\nb", "a_b"),
+            ("..", "file"),
+            ("x/", "file"),
+            ("", "file"),
+        ] {
+            assert_eq!(safe_file_name(name), safe);
+        }
+    }
+
+    #[test]
+    fn a_new_file_never_replaces_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a");
+        std::fs::write(&path, b"old").unwrap();
+        assert!(write_new(&path, b"new").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"old");
+    }
     use crate::crypto::KdfParams;
 
     fn dummy_meta() -> ContainerMeta {

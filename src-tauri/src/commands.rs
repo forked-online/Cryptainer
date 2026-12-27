@@ -877,7 +877,8 @@ pub async fn import_container(
     pool: State<'_, sqlx::SqlitePool>,
 ) -> std::result::Result<ContainerMeta, CryptoError> {
     let bytes = std::fs::read(&src_path)?;
-    let (header, blob) = export::deserialize(&bytes)?;
+    let (mut header, blob) = export::deserialize(&bytes)?;
+    header.id = export::container_id(&header.id)?;
 
     // Verify blob integrity
     let actual_sha256 = crypto::sha256_hex(&blob);
@@ -901,9 +902,9 @@ pub async fn import_container(
         .join("blobs");
     std::fs::create_dir_all(&blobs_dir)?;
     let blob_path = blobs_dir.join(format!("{}.enc", header.id));
-    std::fs::write(&blob_path, &blob)?;
-
     let kdf_params: KdfParams = serde_json::from_value(header.kdf_params)?;
+    export::write_new(&blob_path, &blob)?;
+
     let meta = ContainerMeta {
         id:          header.id,
         name:        header.name,
@@ -1005,8 +1006,8 @@ pub async fn download_files(
                         .unwrap_or_else(|| file_id.clone())
                 };
 
-                let write_path = resolve_collision_path(&dest, &file_name);
-                match std::fs::write(&write_path, &data) {
+                let write_path = resolve_collision_path(&dest, &export::safe_file_name(&file_name));
+                match export::write_new(&write_path, &data) {
                     Ok(()) => {
                         let path_str = write_path.to_string_lossy().into_owned();
                         results.push(vault::DownloadResult {
