@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { Notice } from './Notice';
 
 interface Props {
   title: string;
@@ -49,6 +50,7 @@ export function Modal({ title, onClose, children, actions, onSubmit, step, pinne
         {pinned && <div className="modal-pinned">{pinned}</div>}
         <div className="modal-actions">{actions}</div>
       </form>
+      <Notice />
     </dialog>
   );
 }

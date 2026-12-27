@@ -1,4 +1,4 @@
-import { count, duration } from '../lib/format';
+import { count, duration, took } from '../lib/format';
 import { active, useApp } from '../store';
 import { ipc } from '../ipc';
 import type { Job, JobKind } from '../types';
@@ -85,7 +85,7 @@ function Outcome({ job }: { job: Job }) {
     <>
       {job.kind === 'create' && (
         <p>
-          Every file was checked after locking. Finished in {duration(job.elapsed)}. Your original files are still where they were; delete them
+          Every file was checked after locking. Finished in {took(job.elapsed)}. Your original files are still where they were; delete them
           yourself if you no longer want them outside the container.
         </p>
       )}

@@ -220,9 +220,9 @@ pub async fn start(app: AppHandle, spec: Spec) -> Result<Status> {
     crate::background::started(&app, &status);
     tauri::async_runtime::spawn(watch(app.clone(), job));
     tauri::async_runtime::spawn(async move {
-        let saved = matches!(kind, "create" | "edit");
+        let writes = kind != "check";
         // Remembered on disk, so the next start can say it was interrupted.
-        let marker = if saved {
+        let marker = if writes {
             vault.job_started(kind, &name).await.map(Some)
         } else {
             Ok(None)

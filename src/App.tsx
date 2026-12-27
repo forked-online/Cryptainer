@@ -7,6 +7,7 @@ import { Copies, Delete, Edit, Tags } from './components/Dialogs';
 import { Icon } from './components/Icon';
 import { JobDialog } from './components/JobView';
 import { List, Overview } from './components/Lists';
+import { Notice } from './components/Notice';
 import { SettingsPage } from './components/SettingsPage';
 import { useApp } from './store';
 
@@ -71,8 +72,10 @@ function useDrop() {
       if (dialog?.type === 'job') return;
       try {
         const { files, refused } = await ipc.describe(paths);
-        if (refused.length) say(`Folders and unreadable files were left out: ${refused.join(', ')}.`, true);
-        if (!files.length) return;
+        const report = () => {
+          if (refused.length) say(`Folders and unreadable files were left out: ${refused.join(', ')}.`, true);
+        };
+        if (!files.length) return report();
         const containers = files.filter((f) => f.name.toLowerCase().endsWith('.ctnr'));
         if (containers.length === files.length && !dialog) {
           const failed = await startJob({ kind: 'import', files });
@@ -80,30 +83,13 @@ function useDrop() {
         } else if (dialog?.type === 'edit') show({ ...dialog, add: files });
         else if (!dialog && current && open[current]) show({ type: 'edit', id: current, add: files });
         else show({ type: 'create', files });
+        report();
       } catch (e) {
         fail(e);
       }
     });
   }, []);
   return over;
-}
-
-function Notice() {
-  const { notice, clearNotice } = useApp();
-  useEffect(() => {
-    if (!notice || notice.bad) return;
-    const t = setTimeout(clearNotice, 5000);
-    return () => clearTimeout(t);
-  }, [notice, clearNotice]);
-  if (!notice) return null;
-  return (
-    <div className={notice.bad ? 'notice bad' : 'notice'} role={notice.bad ? 'alert' : 'status'}>
-      <span>{notice.text}</span>
-      <button className="icon-button" onClick={clearNotice} aria-label="Dismiss">
-        <Icon name="close" size={16} />
-      </button>
-    </div>
-  );
 }
 
 function Dialogs() {
@@ -127,7 +113,7 @@ function Dialogs() {
 }
 
 export default function App() {
-  const { about, page, current } = useApp();
+  const { about, page, current, dialog } = useApp();
   const narrow = useNarrow();
   const over = useDrop();
   const [broken, setBroken] = useState<string | null>(null);
@@ -163,7 +149,7 @@ export default function App() {
       </div>
       {over && <div className="drop-target">Drop files to lock them</div>}
       <Dialogs />
-      <Notice />
+      {!dialog && <Notice />}
     </>
   );
 }

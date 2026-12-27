@@ -24,6 +24,11 @@ export function duration(seconds: number): string {
   return m === 0 || m === 60 ? count(m ? h + 1 : h, 'hour') : `${count(h, 'hour')} ${m} minutes`;
 }
 
+/** How long something took, as measured. */
+export function took(seconds: number): string {
+  return seconds < 60 ? count(Math.max(1, Math.round(seconds)), 'second') : duration(seconds);
+}
+
 export function date(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? 'Unknown date' : d.toLocaleDateString(undefined, { dateStyle: 'medium' });

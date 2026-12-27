@@ -1,5 +1,5 @@
-// Mirrors the Rust structs. `src/test/contract.test.ts` checks them against
-// samples the Rust tests write.
+// Mirrors the Rust structs. `src-tauri/src/contract.rs` writes a sample of each to
+// `test/contract.ts`, so a difference fails `tsc`.
 
 export interface Kdf {
   kdf: string;

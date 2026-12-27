@@ -3,6 +3,8 @@
 #[cfg(target_os = "android")]
 mod android;
 mod background;
+#[cfg(test)]
+mod contract;
 mod files;
 mod jobs;
 mod media;

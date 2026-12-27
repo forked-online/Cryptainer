@@ -48,6 +48,17 @@ interface State {
 export type ActiveJob = Job & { state: 'running' | 'stopping' };
 export const active = (job: Job | null): job is ActiveJob => job?.state === 'running' || job?.state === 'stopping';
 
+const interrupted = (kind: string, name: string) => {
+  const partial = 'An unfinished file ending in “.part” may be left where you were saving. You can delete it.';
+  const [what, then] = {
+    create: [`Locking “${name}”`, 'Your original files are unchanged.'],
+    edit: [`Saving changes to “${name}”`, 'The container is as it was before.'],
+    import: [`Importing ${name}`, 'The file you were importing is unchanged.'],
+    export: [`Exporting “${name}”`, partial],
+  }[kind] ?? [`Saving copies from “${name}”`, partial];
+  return `${what} was interrupted. ${then} Start it again when you’re ready.`;
+};
+
 export const useApp = create<State>((set, get) => ({
   about: null,
   containers: null,
@@ -70,8 +81,7 @@ export const useApp = create<State>((set, get) => ({
     await Promise.all([ipc.autoLock(autoLockTimeout), ipc.hideFromScreenshots(hideFromScreenshots), get().refresh()]);
     const last = about.interrupted[0];
     if (last) {
-      const what = last.kind === 'create' ? `Locking “${last.name}”` : `Saving changes to “${last.name}”`;
-      get().say(`${what} was interrupted. Your original files are unchanged. Start it again when you’re ready.`, true);
+      get().say(interrupted(last.kind, last.name), true);
     }
     // The window can be reopened while a job runs.
     const job = await ipc.job();
@@ -82,10 +92,10 @@ export const useApp = create<State>((set, get) => ({
     set({ containers: await ipc.containers() });
   },
 
-  go: (page) => set({ page, current: null, file: null }),
-  select: (current) => set({ page: 'home', current, file: null }),
+  go: (page) => set({ page, current: null, file: null, notice: null }),
+  select: (current) => set({ page: 'home', current, file: null, notice: null }),
   view: (file) => set({ file }),
-  show: (dialog) => set({ dialog }),
+  show: (dialog) => set({ dialog, notice: null }),
   say: (text, bad = false) => set({ notice: { text, bad } }),
   fail: (e) => set({ notice: { text: asError(e).message, bad: true } }),
   clearNotice: () => set({ notice: null }),
@@ -133,7 +143,7 @@ export const useApp = create<State>((set, get) => ({
     try {
       const job = await ipc.startJob(spec);
       // A very short job can finish before this answer arrives.
-      set((s) => ({ job: s.job?.id === job.id ? s.job : job, dialog: { type: 'job' } }));
+      set((s) => ({ job: s.job?.id === job.id ? s.job : job, dialog: { type: 'job' }, notice: null }));
       return null;
     } catch (e) {
       return asError(e);

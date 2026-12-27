@@ -130,9 +130,24 @@ pub fn create(app: &tauri::AppHandle, to: &str) -> Result<Output> {
             target: Target::Uri(app.clone(), to.into()),
         });
     }
+    create_path(to)
+}
+
+fn create_path(to: &str) -> Result<Output> {
     let to = PathBuf::from(to);
-    let part = to.with_file_name(format!("{}.part", name_of(&to)));
-    let file = File::options().write(true).create_new(true).open(&part)?;
+    // A crash can leave a partial file behind, so take the next free name.
+    let mut n = 0;
+    let (file, part) = loop {
+        let part = to.with_file_name(match n {
+            0 => format!("{}.part", name_of(&to)),
+            n => format!("{}.{n}.part", name_of(&to)),
+        });
+        match File::options().write(true).create_new(true).open(&part) {
+            Ok(file) => break (file, part),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 100 => n += 1,
+            Err(e) => return Err(e.into()),
+        }
+    };
     Ok(Output {
         file,
         target: Target::Path { part, to },
@@ -194,4 +209,22 @@ pub fn create_in(app: &tauri::AppHandle, tree: &str, name: &str) -> Result<Outpu
         file,
         target: Target::Uri(app.clone(), uri),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn a_partial_file_left_by_a_crash_does_not_block_the_next_export() {
+        let dir = tempfile::tempdir().unwrap();
+        let to = dir.path().join("a.ctnr");
+        let to = to.to_str().unwrap();
+        std::mem::forget(create_path(to).unwrap()); // killed: neither finished nor discarded
+        let mut again = create_path(to).unwrap();
+        again.file.write_all(b"whole").unwrap();
+        again.finish().unwrap();
+        assert_eq!(std::fs::read(to).unwrap(), b"whole");
+    }
 }

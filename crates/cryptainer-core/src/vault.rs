@@ -162,7 +162,7 @@ fn optional(text: Option<String>, max: usize, what: &str) -> Result<Option<Strin
 fn count(files: usize) -> Result<u32> {
     u32::try_from(files)
         .ok()
-        .filter(|n| *n as usize <= MAX_FILES)
+        .filter(|_| files <= MAX_FILES)
         .ok_or_else(|| Error::invalid("A container can hold up to 10,000 files."))
 }
 
@@ -881,7 +881,7 @@ fn numbered(name: &str, n: u32) -> String {
 }
 
 fn new_in_folder(folder: &Path, name: &str) -> Result<FolderFile> {
-    let part = folder.join(format!(".cryptainer-{}.part", hex::encode(random::<8>())));
+    let part = folder.join(format!("{name}.{}.part", hex::encode(random::<4>())));
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
