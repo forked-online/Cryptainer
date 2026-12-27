@@ -1,5 +1,7 @@
 # Cryptainer V2: Rewrite Plan
 
+> **State, 2026-12-28:** phases 1 to 7 are built, in one branch rather than one pull request each. What was run and what was not: [../STATUS.md](../STATUS.md), [../KNOWN-GAPS.md](../KNOWN-GAPS.md).
+
 **Status:** draft for owner approval, 2026-12-28. No app code written.
 **Base:** `origin/main` at `4ea6238`. Released version: tag `v.1.0.0`.
 **This is the plan to follow.** It replaces the milestones, architecture and decisions in `app-v2-port-plan.md`, which stays as background only.

@@ -104,7 +104,9 @@ fn open_uri(uri: &str, mode: &str) -> Result<File> {
 
 #[cfg(not(target_os = "android"))]
 fn open_uri(_uri: &str, _mode: &str) -> Result<File> {
-    Err(cryptainer_core::Error::invalid("This kind of address only works on Android."))
+    Err(cryptainer_core::Error::invalid(
+        "This kind of address only works on Android.",
+    ))
 }
 
 /// Where an export is written. A partial file never takes the final name.
