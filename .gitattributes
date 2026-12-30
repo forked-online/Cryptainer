@@ -1,0 +1,4 @@
+# The app remembers a checksum of each migration, so its bytes must not vary by platform.
+*.sql text eol=lf
+*.ctnr binary
+*.enc binary

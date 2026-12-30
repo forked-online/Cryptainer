@@ -1,0 +1,21 @@
+# Known gaps
+
+## Never run
+- **Windows and macOS.** Only CI compiles them. Tray icon, drag and drop, dialogs and playback are untested there.
+- **A real phone.** Speed, ten minutes of screen off, battery savers that kill apps, files picked from Drive.
+- Updating the installed v1.0.0 Android app in place (needs the lost key). The same data upgrade is proven on Linux.
+- Video playback on WebKitGTK versions other than 2.54, and the packaged AppImage, deb and rpm.
+- A screen reader. Keyboard-only use and contrast are tested.
+
+## Behaviour to know about
+- Linux needs GStreamer "good" and "libav" for MP4. The deb asks for both. The rpm asks only for "good", because Fedora ships no libav build for H.264; the app explains when it can't play.
+- Containers made or edited by 2.0 don't open in 1.0.0.
+- Free space is not checked before a job. A full disk stops it with a clear message and leaves nothing behind.
+- A killed export or copy leaves a `.part` file in the folder the user picked. The next start mentions it.
+- No highlighting for Java, C#, Ruby, PHP, Scala, R, shell and Sass: shown as plain text with line numbers.
+- Android's status bar icons follow the system theme, not the app's, so they can be hard to see when the two differ.
+- Web addresses on the About page are text to copy, not links: the app opens nothing online.
+- An older copy of a container put back by someone else opens normally.
+
+## Shortcuts in code (`ponytail:`)
+- `crates/cryptainer-core/src/format.rs`, `read_v1`: a format 1 container is unpacked in memory while it is rewritten. Fine for the small ones that exist. If a large one turns up, stream the JSON instead.

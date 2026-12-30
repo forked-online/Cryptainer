@@ -1,0 +1,55 @@
+use cryptainer_lib::{crypto::*, export, vault::*};
+use std::path::Path;
+const PW: &str = "correct-horse-battery-staple";
+fn kdf() -> KdfParams { KdfParams { kdf: "argon2id".into(), memory_kb: Some(8192), iterations: 1, parallelism: Some(1) } }
+fn body(i: usize, n: usize) -> Vec<u8> { (0..n).map(|x| ((x * 31 + i * 7 + x / 251) % 256) as u8).collect() }
+const SIZES: [(&str, &str, usize); 4] = [("notes.txt", "text/plain", 1000), ("empty.bin", "application/octet-stream", 0), ("clip.mp4", "video/mp4", 70_000), ("last.jpg", "image/jpeg", 333)];
+fn v2(chunked: impl Fn(usize) -> bool, sha: bool, wrong_offsets: bool) -> Vec<u8> {
+    let salt = [9u8; 16];
+    let key = derive_key(PW, &salt, &kdf()).unwrap();
+    let (mut metas, mut parts) = (vec![], vec![]);
+    for (i, (name, mime, n)) in SIZES.iter().enumerate() {
+        let data = body(i, *n);
+        let (enc, nonce, chunks) = if chunked(i) {
+            let p = std::env::temp_dir().join(format!("fx-{}-{i}", std::process::id()));
+            std::fs::write(&p, &data).unwrap();
+            let (e, c, _, _) = encrypt_file_chunked(&p, &key, 32 * 1024, &mut |_| {}).unwrap();
+            std::fs::remove_file(p).unwrap();
+            (e, [0; 12], Some(c))
+        } else { let (e, n) = encrypt_section(&data, &key).unwrap(); (e, n, None) };
+        metas.push(FileMetadata { id: format!("file-{i}"), name: (*name).into(), mime: (*mime).into(), size: *n as u64, offset: 0, data_nonce: nonce, sha256: if sha { sha256_hex(&data) } else { String::new() }, chunks });
+        parts.push(enc);
+    }
+    let (mut em, mut nonce) = compute_v2_layout(&key, &mut metas, &parts).unwrap();
+    if wrong_offsets {
+        for m in &mut metas { m.offset -= 5; }
+        let j = serde_json::to_vec(&ContainerMetadataV2 { version: 2, files: metas }).unwrap();
+        (em, nonce) = encrypt_section(&j, &key).unwrap();
+    }
+    let mut b = salt.to_vec();
+    b.extend((em.len() as u32).to_le_bytes()); b.extend(nonce); b.extend(em);
+    for p in parts { b.extend(p) }
+    b
+}
+#[test]
+fn make() {
+    let out = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/cryptainer-core/tests/fixtures");
+    let files = SIZES.iter().enumerate().map(|(i, (n, m, s))| VaultFile { id: format!("file-{i}"), name: (*n).into(), mime: (*m).into(), size: *s as u64, data: body(i, *s) }).collect();
+    let v1 = encrypt(&serde_json::to_vec(&ContainerPayload { version: 1, files }).unwrap(), PW, &kdf()).unwrap();
+    let whole = v2(|_| false, true, false);
+    let w = |n: &str, b: &[u8]| std::fs::write(out.join(n), b).unwrap();
+    w("f1-v1.enc", &v1); w("f2-whole-wrong-offsets.enc", &v2(|_| false, true, true)); w("f3-whole.enc", &whole);
+    w("f4-chunked-sha.enc", &v2(|_| true, true, false)); w("f5-chunked.enc", &v2(|_| true, false, false));
+    w("f6-whole-nosha.enc", &v2(|_| false, false, false)); w("f7-mixed.enc", &v2(|i| i % 2 == 0, false, false));
+    let meta = |fv, b: &[u8], id: &str| ContainerMeta { id: id.into(), name: "Fixture".into(), algo: "AES-GCM-256".into(), kdf_params: kdf(), hint: Some("the xkcd one".into()), tags: Some("old, test".into()), file_count: 4, total_size: 71_333, blob_path: String::new(), blob_sha256: sha256_hex(b), created_at: "2026-06-01T00:00:00Z".into(), modified_at: "2026-06-01T00:00:00Z".into(), format_version: fv };
+    let c1 = export::serialize(&meta(1, &v1, "11111111-1111-4111-8111-111111111111"), &v1).unwrap();
+    // F9: header from before format_version existed
+    let hl = u32::from_le_bytes(c1[6..10].try_into().unwrap()) as usize;
+    let mut h: serde_json::Value = serde_json::from_slice(&c1[10..10 + hl]).unwrap();
+    h.as_object_mut().unwrap().remove("format_version");
+    let hj = serde_json::to_vec(&h).unwrap();
+    let mut f9 = c1[..6].to_vec(); f9.extend((hj.len() as u32).to_le_bytes()); f9.extend(hj); f9.extend(&v1);
+    w("f9-no-format-version.ctnr", &f9);
+    w("f10-v2-labelled-v1.ctnr", &export::serialize(&meta(1, &whole, "22222222-2222-4222-8222-222222222222"), &whole).unwrap());
+    w("f11-v2.ctnr", &export::serialize(&meta(2, &whole, "33333333-3333-4333-8333-333333333333"), &whole).unwrap());
+}

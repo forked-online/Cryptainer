@@ -1,157 +1,48 @@
-# Cryptainer — Development Setup
+# Development
 
-## Prerequisites
-
-| Tool | Version | Purpose |
-|---|---|---|
-| [Node.js](https://nodejs.org/) | 18+ | Frontend build + npm |
-| [Rust](https://www.rust-lang.org/tools/install) | Latest stable (edition 2021) | Backend compilation |
-| [Tauri CLI](https://tauri.app/v2/guides/getting-started/prerequisites) | ^2 | Build/dev tooling |
-
-### Linux Dependencies
+Needs Node.js 22.13 or newer and stable Rust.
 
 ```bash
-# Arch Linux / Omarchy
-sudo pacman -S --needed base-devel curl wget file openssl gtk3 \
-  libayatana-appindicator librsvg webkit2gtk-4.1
-
-# Ubuntu/Debian
-sudo apt-get install -y \
-  libwebkit2gtk-4.1-dev \
-  libjavascriptcoregtk-4.1-dev \
-  build-essential \
-  libssl-dev \
-  libgtk-3-dev \
-  libayatana-appindicator3-dev \
-  librsvg2-dev
+# Arch
+sudo pacman -S --needed base-devel webkit2gtk-4.1 librsvg libayatana-appindicator gst-plugins-good gst-libav
+# Debian, Ubuntu
+sudo apt install build-essential libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev \
+  gstreamer1.0-plugins-good gstreamer1.0-libav
 ```
 
-### macOS
-
-Xcode Command Line Tools are required:
-
-```bash
-xcode-select --install
-```
-
-### Windows
-
-See [Tauri prerequisites](https://tauri.app/v2/guides/getting-started/prerequisites#windows) for WebView2 and MSVC setup.
-
-## Quick Start
+The GStreamer packages are what plays MP4 video on Linux. Without them the app says so instead of playing.
+macOS needs the Xcode command line tools; Windows needs the MSVC build tools and WebView2.
 
 ```bash
-# Clone the repository
-git clone https://github.com/mrvigneshvt/Cryptainer.git
-cd cryptainer
-
-# Install frontend dependencies
 npm install
-
-# Run in development mode
-npm run tauri dev
+npm run tauri dev      # the app
+npm run dev            # only the interface, with sample data: http://localhost:1420/?os=android
+npm run tauri build    # packages, in target/release/bundle
 ```
 
-This will:
-1. Install Rust crate dependencies (first run: downloads and compiles all crates)
-2. Start the Vite dev server on port 1420
-3. Launch the Tauri desktop window connected to the dev server
+`?os=` takes `linux`, `windows`, `macos` or `android`.
 
-## Production Build
+## Android
+
+Needs JDK 21, the Android SDK and an NDK, with `ANDROID_HOME` and `NDK_HOME` set. The project in
+`src-tauri/gen/android` is part of the source: **don't run `tauri android init`**, it would replace our Kotlin code.
 
 ```bash
-# Build the desktop application
-npm run tauri build
+npm run tauri android dev
+npm run tauri android build -- --apk
 ```
 
-Output will be at `src-tauri/target/release/`:
-- **Linux**: `.deb`, `.AppImage`, or system package
-- **macOS**: `.dmg`
-- **Windows**: `.msi` or `.exe`
+`.cargo/config.toml` turns on the phone's AES instructions. Without it, encryption falls back to a slower software version.
 
-## Project Scripts
-
-| Command | Description |
-|---|---|
-| `npm run tauri dev` | Run in development mode with hot-reload |
-| `npm run tauri build` | Build for production |
-| `npm run dev` | Run Vite frontend only (no Tauri) |
-| `npm run build` | Build frontend only (TypeScript + Vite) |
-
-## Running Tests
+## Checks
 
 ```bash
-# Rust unit tests (crypto, session, vault, export)
-cargo test
-
-# Rust unit tests with stdout (for debug)
-cargo test -- --nocapture
-
-# Run only integration tests
-cargo test --test v2_integration
-
-# TypeScript type checking
-npx tsc --noEmit
-
-# Rust linter
-cargo clippy -- -D warnings
+npm run build && npm test
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
 ```
 
-## Project Layout
-
-```
-cryptainer/
-├── src/               # React frontend (TypeScript)
-│   ├── components/    # UI components
-│   ├── hooks/         # Custom hooks (useAutoLock, useMediaQuery)
-│   ├── store/         # Zustand state
-│   ├── types/         # TypeScript interfaces
-│   ├── utils/         # Helpers
-│   └── styles/        # Global CSS
-├── src-tauri/         # Rust backend
-│   ├── src/           # Source code
-│   ├── tests/         # Integration tests
-│   ├── migrations/    # SQLite migrations
-│   └── Cargo.toml    # Rust dependencies
-└── docs/              # Documentation
-```
-
-## Debugging
-
-### Rust Backend
-
-Logs go to stdout/stderr in the terminal where `npm run tauri dev` is running. Use `eprintln!()` or a logging crate for debug output.
-
-### Frontend
-
-Open the Tauri devtools:
-- **Linux/macOS**: Right-click → Inspect Element
-- **Windows**: Right-click → Inspect Element
-- Or use `Ctrl+Shift+I` (may conflict with OS shortcuts)
-
-The Zustand store state can be inspected in the browser console:
-
-```javascript
-// Requires React DevTools + Zustand DevTools (not yet configured)
-// For now, log state via store subscription:
-import { useVaultStore } from './store/vaultStore';
-console.log(useVaultStore.getState());
-```
-
-## Adding a New Feature
-
-1. **Types**: Update `src/types/vault.ts` if new TypeScript interfaces are needed
-2. **Rust backend**:
-   - Add/modify logic in the appropriate module (`crypto.rs`, `storage.rs`, `session.rs`, etc.)
-   - Add IPC command handler in `commands.rs`
-   - Register the command in `lib.rs`'s `generate_handler!` macro
-   - Add unit tests and/or integration tests
-3. **Frontend**:
-   - Add IPC call to `src/store/vaultStore.ts`
-   - Create or update components in `src/components/`
-   - Update types in `src/types/vault.ts` if needed
-4. **Documentation**: Update relevant docs in `docs/`
-
----
-
-*Last updated: 2026-06-19*
+- `cargo test -p cryptainer-core --test memory` measures peak memory. `VIDEO_MB=600` makes the files bigger.
+- `cargo test -p cryptainer-core --test crash` kills a process in the middle of edits, again and again.
+- After changing data sent to the page: `UPDATE_CONTRACT=1 cargo test -p cryptainer contract`, then `npx tsc --noEmit`.

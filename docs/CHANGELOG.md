@@ -2,13 +2,28 @@
 
 All notable changes to Cryptainer are documented here.
 
-## [Unreleased]
+## 2.0.0 (not released yet)
 
-### Added
-- Comprehensive documentation rewrite (IDEA.md, ARCHITECTURE.md, API.md, CRYPTO.md, SETUP.md, CHANGELOG.md)
+Rebuilt from the ground up. Containers from every earlier version still open.
 
-### Fixed
-- Auto-lock reset race condition: `updateActivity` now calls `setIsLocked(false)` before `setLastActivity(Date.now())` to prevent immediate re-trigger when activity events fire while the lock state is still set
+**Before you update:** 1.0.0 can't open containers made or edited by 2.0. Update every device you move
+`.ctnr` files between. The old list is saved as `cryptainer.before-v2.db` in the data folder.
+
+### New
+- An estimate of how long locking will take, before you start.
+- Progress with time left. It keeps running when you close the window or swipe the app away, and tells you when it's done.
+- Stop any job. Nothing is left half-written.
+- Video and audio start at once and can be skipped through, whatever their size, without filling memory.
+- Check a container for damage.
+- Search inside your list, activity history, and tags you can change later.
+- Looks at home on Linux, Windows, macOS and Android. Works with only a keyboard.
+
+### Safer
+- A new version of a container is read back and checked before it replaces the old one.
+- An imported file can no longer overwrite another container.
+- Automatic locking keeps working when the page is asleep, and on Android also when the screen turns off.
+- Saved copies never replace an existing file, and their names are made safe.
+- The app loads nothing from the internet. Fonts used to come from Google.
 
 ## 0.1.0 — 2026-06-19
 
