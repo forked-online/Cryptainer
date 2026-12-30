@@ -121,6 +121,41 @@ it('automatic locking clears everything on screen', async () => {
   expect(screen.getByLabelText('Password')).toBeVisible();
 });
 
+it('an unlock that finishes after everything locked does not show the container', async () => {
+  const opened = ipc.unlock;
+  let finish = () => {};
+  const locked: string[] = [];
+  ipc.lock = async (id) => void locked.push(id);
+  ipc.unlock = async (id, password) => {
+    const result = await opened(id, password);
+    await new Promise<void>((r) => (finish = r));
+    return result;
+  };
+  const user = await open();
+  await user.click(sidebar().getByText('Goa trip'));
+  await user.type(screen.getByLabelText('Password'), 'password{Enter}');
+  await new Promise((r) => setTimeout(r, 600));
+  act(() => lockAll());
+  await act(async () => finish());
+  await waitFor(() => expect(locked).toEqual(['trip']));
+  expect(screen.queryByText('beach.jpg')).toBeNull();
+  expect(screen.getByLabelText('Password')).toBeVisible();
+});
+
+it('locking hides the file names a finished job was showing', async () => {
+  await open();
+  const spec: JobSpec = { kind: 'check', id: 'trip' };
+  const done = (damaged: string[]): Job => ({ ...running(spec), containerId: 'trip', state: 'done', result: { damaged, repaired: false } });
+  await act(async () => void (await useApp.getState().startJob(spec)));
+  act(() => send(done(['secret.jpg'])));
+  expect(screen.getByText('secret.jpg')).toBeVisible();
+  ipc.job = async () => done(['']);
+  await act(async () => lockAll());
+  expect(screen.queryByText('secret.jpg')).toBeNull();
+  expect(screen.getByText('1 damaged file found')).toBeVisible();
+  expect(screen.getByText(/Unlock the container to see/)).toBeVisible();
+});
+
 it('edits: remove, undo, add, and refuses to empty a container', async () => {
   const user = await open();
   await unlock(user);

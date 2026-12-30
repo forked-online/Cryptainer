@@ -228,8 +228,8 @@ async fn start_job(app: AppHandle, spec: Spec) -> Result<Status> {
 }
 
 #[tauri::command]
-fn job_status(state: State<App>) -> Option<Status> {
-    state.jobs.status()
+fn job_status(app: AppHandle) -> Option<Status> {
+    jobs::shown(&app)
 }
 
 #[tauri::command]

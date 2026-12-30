@@ -78,13 +78,14 @@ const KEPT: Partial<Record<Job['kind'], string>> = {
 };
 
 function Outcome({ job }: { job: Job }) {
+  const isOpen = useApp((s) => !!job.containerId && !!s.open[job.containerId]);
   const r = job.result;
   if (job.state === 'stopped') return <p>{KEPT[job.kind] ?? 'Nothing was changed. Your files are where they were.'}</p>;
   if (job.state === 'failed') return <p>{job.error?.message}</p>;
   const failed = [
     ...(r?.failed ?? []),
     ...(r?.copies ?? []).filter((c) => c.error).map((c) => ({ name: c.name || 'A file', message: c.error ?? '' })),
-    ...(r?.damaged ?? []).map((name) => ({ name, message: 'This file can’t be read any more. Replace it from another copy if you have one.' })),
+    ...(r?.damaged ?? []).map((name) => ({ name: name || 'A file', message: 'This file can’t be read any more. Replace it from another copy if you have one.' })),
   ];
   return (
     <>
@@ -102,6 +103,9 @@ function Outcome({ job }: { job: Job }) {
         <p>{r?.path && !r.path.startsWith('content:') ? `Saved as ${r.path}.` : 'Saved where you chose.'} It opens with the same password.</p>
       )}
       {job.kind === 'check' && r?.repaired && <p>Its record was out of date, so it was corrected. You can export it again.</p>}
+      {!isOpen && (r?.damaged?.includes('') || r?.copies?.some((c) => c.error && !c.name)) && (
+        <p>Unlock the container to see which files.</p>
+      )}
       {failed.length > 0 && (
         <ul className="failed">
           {failed.map((f, i) => (
