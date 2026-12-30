@@ -51,7 +51,12 @@ through `Background.kt`, which Rust calls directly with JNI. Keep it that way.
 ## How a preview reads a file
 
 Unlocking reads only the file list. A preview asks for byte ranges, and only the 2 MiB chunks that cover them
-are decrypted. Four chunks are kept per open container, so memory does not grow with file size.
+are decrypted. Four chunks are kept per open container, so memory does not grow with file size. Two exceptions:
+a file locked by 1.0.0 is one long section, read through once to authenticate it before the first preview; and a
+picture is sent whole, up to 256 MiB.
+
+Limits: 10,000 files when adding, a file list of 50 MiB (hundreds of gigabytes of files), and 16 GiB for a file whose
+size Android can't tell in advance.
 
 Every file in an open container has a random address that stops working when the container locks.
 Windows, macOS and Android serve it through a `media:` scheme. WebKitGTK can't play media from a

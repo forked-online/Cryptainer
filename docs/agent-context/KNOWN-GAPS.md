@@ -12,7 +12,9 @@
 - Linux needs GStreamer "good" and "libav" for MP4. The deb asks for both. The rpm asks only for "good", because Fedora ships no libav build for H.264; the app explains when it can't play.
 - Containers made or edited by 2.0 don't open in 1.0.0.
 - Free space is not checked before a job. A full disk stops it with a clear message and leaves nothing behind.
-- A killed export or copy leaves a `.part` file in the folder the user picked. The next start mentions it.
+- A killed export or copy leaves a `.part` file in the folder the user picked. On Android it can leave an incomplete file under the final name, because not every file provider can rename. The next start mentions both.
+- Android can't confirm that a cloud provider, such as Drive, finished uploading a saved file.
+- Locking wipes the key once nothing uses it. A job saving copies keeps it until it ends. Data already handed to the web view is freed, not wiped.
 - No highlighting for Java, C#, Ruby, PHP, Scala, R, shell and Sass: shown as plain text with line numbers.
 - Android's status bar icons follow the system theme, not the app's, so they can be hard to see when the two differ.
 - Web addresses on the About page are text to copy, not links: the app opens nothing online.

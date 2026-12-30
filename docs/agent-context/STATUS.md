@@ -16,6 +16,7 @@ None.
 - Owner tried the test app on a real phone and reported it fast. No timings or phone model were recorded.
 - CI passed on Linux, Windows, macOS and Android before the merge.
 - **Moving off Android 1.0.0, tested with the released APK on an Android 15 emulator:** Export fails with "No such file or directory" and leaves a 0-byte file. Download works, byte-identical, into the app's private folder, which goes away with the app. The folder can't be changed. Hence [the guide](../MOVING-FROM-1.0-ANDROID.md).
+- **Release review by GPT-6.3 Astra, all findings confirmed.** Fixed with failing tests first: Check could call a container intact after its file list went bad on disk; an old file damaged after it was viewed could be re-saved as good; an unlock under way survived automatic locking; failed imports and copies were announced as done; job results kept showing file names after locking; containers with over 10,000 files from 1.0.0 didn't open.
 - The Android key for 1.0.0 was never found. A new one was made; the owner holds it and must back it up.
 
 ### 2026-12-28

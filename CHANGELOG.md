@@ -16,7 +16,7 @@ before you remove the old app.
 - An estimate of how long locking will take, before you start.
 - Progress with time left. It keeps running when you close the window or swipe the app away, and tells you when it's done.
 - Stop any job. Nothing is left half-written.
-- Video and audio start at once and can be skipped through, whatever their size, without filling memory.
+- Large videos and audio play and skip without filling memory. A file locked by 1.0 is read through once first.
 - Check a container for damage.
 - Search inside your list, activity history, and tags you can change later.
 - Looks at home on Linux, Windows, macOS and Android. Works with only a keyboard.

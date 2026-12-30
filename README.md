@@ -28,8 +28,8 @@ trust the USB stick, the cloud drive or the person carrying it with what's insid
 
 ## What it does
 
-- **Locks any files**, of any size, with a password: photos, videos, documents.
-- **Opens at once.** Watch a long video or read a PDF inside the app. Only the part you're viewing is decrypted, in memory.
+- **Locks any kind of file** with a password: photos, long videos, documents. Large files don't fill up memory.
+- **Opens quickly.** Watch a long video or read a PDF inside the app, without saving an unlocked copy first.
 - **Moves between devices** as a single `.ctnr` file.
 - **Keeps working in the background**, with progress, time left and a Stop button.
 - **Survives a crash.** Each new version is checked before it replaces the old one.
@@ -41,8 +41,8 @@ There are also tags, search, password hints, automatic locking, an activity hist
 
 | | | |
 |---|---|---|
-| **Android** 7 or newer, 64-bit | [APK](https://github.com/forked-online/Cryptainer/releases/latest/download/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
-| **Linux** | [AppImage](https://github.com/forked-online/Cryptainer/releases/latest/download/Cryptainer-linux.AppImage) · [.deb](https://github.com/forked-online/Cryptainer/releases/latest/download/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
+| **Android** 7 or newer, 64-bit | [APK](https://github.com/forked-online/Cryptainer/releases/download/v2.0.0/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
+| **Linux** | [AppImage](https://github.com/forked-online/Cryptainer/releases/download/v2.0.0/Cryptainer-linux.AppImage) · [.deb](https://github.com/forked-online/Cryptainer/releases/download/v2.0.0/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
 | **Windows, macOS** | [Build from source](docs/SETUP.md) | Compiled and tested automatically, not yet tried by hand |
 
 Every release lists SHA-256 checksums, so you can check what you downloaded.

@@ -50,9 +50,9 @@ cargo test --workspace
 ## Release
 
 The version lives in `package.json` and in `Cargo.toml` under `[workspace.package]`. Tauri reads the first. A test
-checks that both match and that [CHANGELOG.md](../CHANGELOG.md) has an entry.
+checks that they match, that the download links do too, and that [CHANGELOG.md](../CHANGELOG.md) has an entry.
 
-1. Set the version in both, run `npm install --package-lock-only` and `cargo check`, date the changelog entry, and merge that.
+1. Set the version in both and in the download links of `README.md` and `astro-landing/src/pages/index.astro`. Run `npm install --package-lock-only` and `cargo check`, date the changelog entry, and merge that.
 2. Tag the merged commit and push the tag: `git tag v2.0.0 && git push origin v2.0.0`. A workflow builds the Linux
    packages on GitHub and puts them in a **draft** release.
 3. Build and sign the Android app on the machine that holds the key:

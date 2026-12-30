@@ -27,8 +27,8 @@ stop). On phones the whale rides low and stays hidden over the hero headline.
 
 ### Download links
 
-The `downloads` array in `src/pages/index.astro` points at `releases/latest/download/…`. Release files keep the
-same names, so the links don't change. Set `soon: false` once a platform's build ships.
+The `downloads` array in `src/pages/index.astro` points at one release, such as `releases/download/v2.0.0/…`. A test in the
+main project fails if that isn't the current version. Set `soon: false` once a platform's build ships.
 
 ## Commands
 
