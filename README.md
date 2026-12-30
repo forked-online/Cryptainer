@@ -8,7 +8,7 @@
 
 Free and open source. No account, no cloud, no tracking.
 
-[![Release](https://img.shields.io/github/v/release/forked-online/Cryptainer)](https://github.com/forked-online/Cryptainer/releases/latest)
+[![Release](https://img.shields.io/github/v/release/forked-online/Cryptainer)](https://github.com/forked-online/Cryptainer/releases)
 [![CI](https://github.com/forked-online/Cryptainer/actions/workflows/ci.yml/badge.svg)](https://github.com/forked-online/Cryptainer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
