@@ -1,88 +1,103 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128.png" width="96" alt="">
+
 # Cryptainer
 
-> **Offline Encrypted Container Manager** — seal your files into portable, password-protected containers on your own device. AES-256-GCM + Argon2id, 100% offline, zero telemetry.
+**Lock your files in a container only you can open. Carry it anywhere.**
 
-### 🌐 [cryptainer.forked.online](https://cryptainer.forked.online) · ⬇️ [Download](#download) · 📖 [Docs](docs/)
+Free and open source. No account, no cloud, no tracking.
 
-[![Website](https://img.shields.io/badge/Website-cryptainer.forked.online-00FF41?style=for-the-badge&logo=tauri&logoColor=black)](https://cryptainer.forked.online)
-[![Release](https://img.shields.io/github/v/release/mrvigneshvt/Cryptainer?style=for-the-badge&color=00FF41)](https://github.com/mrvigneshvt/Cryptainer/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
-[![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
-[![Tauri](https://img.shields.io/badge/Tauri%20v2-24C8D8?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app/)
+[![Release](https://img.shields.io/github/v/release/mrvigneshvt/Cryptainer)](https://github.com/mrvigneshvt/Cryptainer/releases/latest)
+[![CI](https://github.com/mrvigneshvt/Cryptainer/actions/workflows/ci.yml/badge.svg)](https://github.com/mrvigneshvt/Cryptainer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## Download
+[Download](#download) · [Website](https://cryptainer.forked.online) · [How the encryption works](docs/CRYPTO.md) · [Contribute](CONTRIBUTING.md)
 
-Cryptainer is free and open source. Grab a build, or [compile from source](#build-from-source).
+</div>
 
-| Platform | Download | Notes |
-|---|---|---|
-| 🐧 **Linux** | [**AppImage**](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-linux.AppImage) · [**.deb**](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-linux-amd64.deb) | AppImage runs on any distro — no install |
-| 🤖 **Android** | [**APK**](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-android.apk) | universal, signed release |
-| 🪟 Windows | _coming soon_ | [build from source](#build-from-source) |
-| 🍎 macOS | _coming soon_ | [build from source](#build-from-source) |
-| 📱 iOS | _coming soon_ | [build from source](#build-from-source) |
+## Why
 
-> All releases & checksums → **[github.com/mrvigneshvt/Cryptainer/releases](https://github.com/mrvigneshvt/Cryptainer/releases/latest)**
+Private files end up in many places: synced folders, old phones, lost laptops, USB sticks, breached accounts.
+Modern attacks, now sped up by AI, can copy and search through all of it quickly. A file that was never
+encrypted is readable the moment someone gets a copy.
 
-One Rust + Tauri core runs everywhere, so a `.ctnr` sealed on one platform opens, byte-for-byte, on another.
+Cryptainer makes the copy useless. Your files go into a sealed container that needs your password, and the
+container works like a battery: take it out of one device, put it in another, and it just works. You don't have to
+trust the USB stick, the cloud drive or the person carrying it with what's inside.
 
 ## What it does
 
-- **Locks files in a container** with a password: photos, videos, documents, any size.
-- **Previews without unpacking.** A ten-minute video starts at once and can be skipped through. Only the part on screen is decrypted, in memory.
-- **Tells you how long it takes**, before and while it runs, and carries on in the background if you close it.
-- **Can't lose your files to a crash.** A new version is written beside the old one and checked before it takes over.
-- **Moves between devices** as one `.ctnr` file.
-- Add and remove files, save copies, tags, hints, search, automatic locking, activity history, a damage check.
-- Images, video, audio, PDF, code with highlighting, and a byte view for everything else.
+- **Locks any files**, of any size, with a password: photos, videos, documents.
+- **Opens at once.** Watch a long video or read a PDF inside the app. Only the part you're viewing is decrypted, in memory.
+- **Moves between devices** as a single `.ctnr` file.
+- **Keeps working in the background**, with progress, time left and a Stop button.
+- **Survives a crash.** Each new version is checked before it replaces the old one.
+- **Stays offline.** The app makes no internet connections, and the Android release doesn't even ask for internet access.
 
-Everything stays on the device. There is no account, no telemetry and no network use.
+There are also tags, search, password hints, automatic locking, an activity history and a damage check.
 
-## Using it
+## Download
 
-1. **New container**: name it, add files, choose a password. There is no way to recover a forgotten one.
-2. Your originals stay where they are. Delete them yourself once you're happy.
-3. Open the container with its password and click a file to see it.
-4. **Lock**, or let it lock itself.
+| | | |
+|---|---|---|
+| **Android** 7 or newer, 64-bit | [APK](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
+| **Linux** | [AppImage](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-linux.AppImage) · [.deb](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
+| **Windows, macOS** | [Build from source](docs/SETUP.md) | Compiled and tested automatically, not yet tried by hand |
 
-Keep a backup: export a container and store the `.ctnr` somewhere else.
+Every release lists SHA-256 checksums, so you can check what you downloaded.
 
-## Security
+## Use it
 
-AES-256-GCM with a key made from your password by Argon2id. File contents and file names are encrypted.
-The container's name, hint, tags, file count, size and dates are **not**. See [docs/CRYPTO.md](docs/CRYPTO.md)
-for the format, and for what it doesn't protect against. It has had no outside audit.
+1. Choose **New container**, name it, add files and pick a password.
+2. Your originals stay where they are. Delete them yourself once you've opened the container and are happy.
+3. Open the container with its password and pick a file to see it.
+4. Lock it, or let it lock itself.
 
-## Build from source
+**There is no way to recover a forgotten password.** Keep a backup too: export the container and store the `.ctnr` somewhere else.
+
+## What it protects, and what it can't
+
+| Protects against | Doesn't protect against |
+|---|---|
+| A lost or stolen device, disk or USB stick, once the container is locked | Malware or another person at a device while the container is open |
+| A leaked cloud folder or backup that holds the container | A weak password. Guessing is slowed down, not stopped |
+| Someone changing the container's contents unnoticed | Someone putting back an *older copy* of the same container |
+| | Unencrypted originals you left behind |
+
+Files are sealed with AES-256-GCM, using a key made from your password by Argon2id. File contents, names and types are
+encrypted. The container's own name, hint, tags, file count, total size and dates are **not**.
+
+There has been no outside audit yet. If you can review cryptography, [your help is welcome](SECURITY.md).
+
+## Use the engine in your own Rust project
+
+The encryption, file format and storage are a separate crate that knows nothing about the app:
+
+```toml
+[dependencies]
+cryptainer-core = { git = "https://github.com/mrvigneshvt/Cryptainer", tag = "v2.0.0" }
+```
+
+There's a working example at the top of [its source](crates/cryptainer-core/src/lib.rs). The API can still change between releases.
+
+## Build and contribute
 
 ```bash
 git clone https://github.com/mrvigneshvt/Cryptainer.git
 cd Cryptainer
 npm install
-npm run tauri dev      # or: npm run tauri build
+npm run tauri dev
 ```
-
-System packages, Android and the test commands are in [docs/SETUP.md](docs/SETUP.md).
 
 | | |
 |---|---|
+| [docs/SETUP.md](docs/SETUP.md) | System packages, Android, tests, releases |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How it's put together |
 | [docs/CRYPTO.md](docs/CRYPTO.md) | Encryption and file format |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | What changed |
-| [docs/IDEA.md](docs/IDEA.md) | Where it started |
-| [docs/agent-context/](docs/agent-context/README.md) | Status, plan and decisions |
+| [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) | Helping out, and reporting a weakness |
+| [CHANGELOG.md](CHANGELOG.md) | What changed |
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
-
-## Acknowledgments
-
-- [Tauri](https://tauri.app/) for the secure app framework
-- [Argon2](https://github.com/P-H-C/phc-winner-argon2) for password hashing
-- [AES-GCM](https://github.com/RustCrypto/AEADs) for authenticated encryption
-- [Prism.js](https://prismjs.com/) for syntax highlighting
-
----
-
-*Made with Rust + Tauri · [cryptainer.forked.online](https://cryptainer.forked.online) · built by [forked.online](https://platform.forked.online)*
+[MIT](LICENSE): free to use, change and share. Built with [Tauri](https://tauri.app/) and [RustCrypto](https://github.com/RustCrypto) by [forked.online](https://platform.forked.online).

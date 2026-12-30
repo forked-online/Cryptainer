@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to Cryptainer are documented here.
+
+## 2.0.0 (2026-12-31)
+
+Rebuilt from the ground up. Containers from every earlier version still open.
+
+**Android:** this is a new app beside the old one, not an update. [Move your files](docs/MOVING-FROM-1.0-ANDROID.md)
+before you remove the old app.
+
+**Before you update:** 1.0.0 can't open containers made or edited by 2.0. Update every device you move
+`.ctnr` files between. The old list is saved as `cryptainer.before-v2.db` in the data folder.
+
+### New
+- An estimate of how long locking will take, before you start.
+- Progress with time left. It keeps running when you close the window or swipe the app away, and tells you when it's done.
+- Stop any job. Nothing is left half-written.
+- Video and audio start at once and can be skipped through, whatever their size, without filling memory.
+- Check a container for damage.
+- Search inside your list, activity history, and tags you can change later.
+- Looks at home on Linux, Windows, macOS and Android. Works with only a keyboard.
+
+### Safer
+- A new version of a container is read back and checked before it replaces the old one.
+- An imported file can no longer write outside the app's folder or overwrite another container. **1.0.0 has this hole.**
+- Automatic locking keeps working when the page is asleep, and on Android also when the screen turns off.
+- Saved copies never replace an existing file, and their names are made safe.
+- The app loads nothing from the internet. Fonts used to come from Google.
+
+## 1.0.0 (2026-06-27)
+
+First public release, for Linux and Android. The app inside calls itself 0.1.0.
+
+- Containers with AES-256-GCM and Argon2id, at four protection levels.
+- Previews for images, video, audio, PDF, text and code, and a byte view.
+- Export and import as `.ctnr`, tags, search, automatic locking.
+- Every file is sealed on its own, so a container opens without decrypting all of it. Containers from before 1.0.0 are converted when first unlocked.

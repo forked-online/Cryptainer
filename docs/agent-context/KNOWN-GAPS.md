@@ -1,9 +1,10 @@
 # Known gaps
 
 ## Never run
-- **Windows and macOS.** Only CI compiles them. Tray icon, drag and drop, dialogs and playback are untested there.
-- **A real phone.** Speed, ten minutes of screen off, battery savers that kill apps, files picked from Drive.
-- Updating the installed v1.0.0 Android app in place (needs the lost key). The same data upgrade is proven on Linux.
+- **Windows and macOS by hand.** CI compiles them and runs the tests. Tray icon, drag and drop, dialogs and playback are untested there.
+- **On a real phone:** measured speed, ten minutes of screen off, battery savers that kill apps, files picked from Drive. The owner used the app on one and reported no problems.
+- 32-bit Android phones: there is no build for them.
+- Moving files off Android 1.0.0 over a real USB cable. The folder and its contents were checked with adb.
 - Video playback on WebKitGTK versions other than 2.54, and the packaged AppImage, deb and rpm.
 - A screen reader. Keyboard-only use and contrast are tested.
 
