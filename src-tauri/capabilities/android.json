@@ -1,8 +1,0 @@
-{
-  "$schema": "../gen/schemas/mobile-schema.json",
-  "identifier": "android",
-  "description": "The page also hears the Back button.",
-  "windows": ["main"],
-  "platforms": ["android"],
-  "permissions": ["core:app:allow-register-listener", "core:app:allow-remove-listener"]
-}
