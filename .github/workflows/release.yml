@@ -1,0 +1,44 @@
+# Push a tag such as v2.0.0 to build the Linux packages into a draft release.
+# The Android APK is signed on the owner's machine and added by hand; its key never comes here.
+# Steps: docs/SETUP.md, "Release".
+name: Release
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    # The oldest system with WebKitGTK 4.1, so the packages also run on newer ones.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The tag must match the version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev \
+            libfuse2 xdg-utils gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm ci
+      - run: npm run tauri build -- --bundles deb,appimage
+      - name: Give the files names that stay the same in every release
+        run: |
+          mkdir out
+          cp target/release/bundle/deb/*.deb out/Cryptainer-linux-amd64.deb
+          cp target/release/bundle/appimage/*.AppImage out/Cryptainer-linux.AppImage
+          cd out && sha256sum -- * | tee SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag --title "Cryptainer ${GITHUB_REF_NAME#v}" --notes "Draft"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

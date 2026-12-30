@@ -74,6 +74,14 @@ android {
     }
 }
 
+// The key that signed 1.0.0 is lost, so Android can't update that app. The release
+// is a new app beside it. Never change this ID: Android would start a third one.
+androidComponents {
+    onVariants(selector().withBuildType("release")) {
+        it.applicationId.set("online.forked.cryptainer")
+    }
+}
+
 rust {
     rootDirRel = "../../../"
 }
