@@ -25,12 +25,35 @@ class MainActivity : TauriActivity() {
     }
   }
   private var page: WebView? = null
+  private var surroundings = 0
 
   /** What the page can call, as `CryptainerWindow`. */
   private inner class Page {
     /** Whether Back goes to the page, or closes the app with Android's own animation. */
     @JavascriptInterface
     fun handleBack(on: Boolean) = runOnUiThread { back.isEnabled = on }
+
+    /** Hide this window, and any opened later, from screenshots and the recent apps list. */
+    @JavascriptInterface
+    fun secure(on: Boolean) {
+      secure = on
+      runOnUiThread { protect() }
+    }
+
+    /** The splash is over: show the page's colour behind it, with bar icons that stand out. */
+    @JavascriptInterface
+    fun paint(color: String) {
+      val wanted = Color.parseColor(color)
+      runOnUiThread {
+        surroundings = wanted
+        // Not before the page covers the window, or the new colour flashes through it.
+        page?.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+          override fun onComplete(id: Long) {
+            if (surroundings == wanted && !isDestroyed) surround(wanted)
+          }
+        })
+      }
+    }
   }
 
   override fun onWebViewCreate(webView: WebView) {
@@ -40,7 +63,7 @@ class MainActivity : TauriActivity() {
 
   override fun onCreate(savedInstanceState: Bundle?) {
     current = this
-    // Light icons over the dark splash, until `paint`.
+    // Light icons over the dark splash, until `surround`.
     enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
     // Android's splash fades its picture before it goes; the same one is already behind it.
     if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
@@ -98,22 +121,5 @@ class MainActivity : TauriActivity() {
     // On until the settings say otherwise, so nothing shows before they load.
     @Volatile
     private var secure = true
-
-    /** Hide this window, and any opened later, from screenshots and the recent apps list. */
-    fun secure(on: Boolean) {
-      secure = on
-      current?.run { runOnUiThread { protect() } }
-    }
-
-    /** The splash is over: show the page's colour behind it, with bar icons that stand out. */
-    fun paint(color: Int) {
-      val activity = current ?: return
-      activity.runOnUiThread {
-        // Not before the page covers the window, or the new colour flashes through it.
-        activity.page?.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
-          override fun onComplete(id: Long) = activity.surround(color)
-        })
-      }
-    }
   }
 }

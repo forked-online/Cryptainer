@@ -13,7 +13,6 @@ use std::fs::File;
 use std::os::fd::FromRawFd;
 use std::sync::OnceLock;
 use tauri::plugin::{PluginHandle, TauriPlugin};
-use tauri::window::Color;
 use tauri::{AppHandle, Manager, Wry};
 
 /// `BridgePlugin.kt`: what needs the window.
@@ -167,26 +166,6 @@ pub async fn pick_folder(app: &AppHandle) -> Result<Option<String>> {
         .await
         .map_err(|_| Error::invalid("The folder dialog closed unexpectedly."))??;
     Ok(folder.uri)
-}
-
-pub fn secure(app: &AppHandle, on: bool) -> bool {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        if let Err(e) = call_window::<serde_json::Value>(&app, "secure", json!({ "on": on })) {
-            eprintln!("could not change screenshot protection: {e}");
-        }
-    });
-    true
-}
-
-pub fn set_background(app: &AppHandle, Color(r, g, b, _): Color) {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        let color = format!("#{r:02x}{g:02x}{b:02x}");
-        if let Err(e) = call_window::<serde_json::Value>(&app, "background", json!({ "color": color })) {
-            eprintln!("could not change the background: {e}");
-        }
-    });
 }
 
 fn left(s: &Status) -> String {

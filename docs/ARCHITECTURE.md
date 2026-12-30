@@ -15,7 +15,7 @@ src-tauri/                  the app around the core
   src/android.rs            the Rust side of Background.kt and BridgePlugin.kt
   gen/android/.../com/cryptainer/app/
     Background.kt           what a job needs from Android; works without a window
-    BridgePlugin.kt         what Rust asks of the window: folder picker, permission, screenshot protection
+    BridgePlugin.kt         what Rust asks of the window: folder picker, permission
     MainActivity.kt         the window itself: Back button, screenshot protection, splash, bar colours
     JobService.kt           the foreground service and its notification
 crates/cryptainer-core/     no Tauri and no interface; everything that touches encrypted data

@@ -6,7 +6,7 @@ import type { About, AppError, AuditEvent, Chosen, Container, FileEntry, Job, Jo
 declare global {
   interface Window {
     /** Android only: MainActivity.kt */
-    CryptainerWindow?: { handleBack(on: boolean): void };
+    CryptainerWindow?: { handleBack(on: boolean): void; secure(on: boolean): void; paint(color: string): void };
   }
 }
 
@@ -62,8 +62,16 @@ const real: Ipc = {
   dismissJob: () => invoke('dismiss_job'),
   touch: () => invoke('touch'),
   autoLock: (ms) => invoke('set_auto_lock', { ms }),
-  hideFromScreenshots: (on) => invoke('hide_from_screenshots', { on }),
-  setBackground: (color) => invoke('set_background', { color }),
+  // On Android the page asks its own window, so requests can't overtake each other.
+  hideFromScreenshots: async (on) => {
+    if (!window.CryptainerWindow) return invoke('hide_from_screenshots', { on });
+    window.CryptainerWindow.secure(on);
+    return true;
+  },
+  setBackground: async (color) => {
+    if (!window.CryptainerWindow) return invoke('set_background', { color });
+    window.CryptainerWindow.paint(color.length === 4 ? color.replace(/[^#]/g, '$&$&') : color);
+  },
   onJob: (f) => void listen<Job>('job', (e) => f(e.payload)),
   onLocked: (f) => void listen('locked', f),
   onBack: async (f) => {

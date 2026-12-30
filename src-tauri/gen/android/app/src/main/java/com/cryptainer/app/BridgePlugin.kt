@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Build
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
@@ -12,17 +11,10 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
-import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
-
-@InvokeArg
-class SecureArgs { var on: Boolean = true }
-
-@InvokeArg
-class BackgroundArgs { lateinit var color: String }
 
 /**
  * What needs the window. Only the Rust side calls it. See also `Background`.
@@ -46,18 +38,6 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
     val answer = JSObject()
     result.data?.data?.let { answer.put("uri", it.toString()) }
     invoke.resolve(answer)
-  }
-
-  @Command
-  fun secure(invoke: Invoke) {
-    MainActivity.secure(invoke.parseArgs(SecureArgs::class.java).on)
-    invoke.resolve()
-  }
-
-  @Command
-  fun background(invoke: Invoke) {
-    MainActivity.paint(Color.parseColor(invoke.parseArgs(BackgroundArgs::class.java).color))
-    invoke.resolve()
   }
 
   @Command
