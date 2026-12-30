@@ -172,6 +172,17 @@ it('a job names files only while its container is open, and keeps its result for
   expect(screen.getByText('EIO: /Trip/secret.jpg')).toBeVisible();
 });
 
+it('a job that ends while the window reopens is not shown as still running', async () => {
+  const job = running({ kind: 'export', id: 'trip', to: '/trip.ctnr' });
+  let answer = (_: Job) => {};
+  ipc.job = () => new Promise((r) => (answer = r));
+  await open();
+  act(() => send({ ...job, state: 'done', result: { path: '/trip.ctnr' } }));
+  await act(async () => answer(job)); // asked before it ended, answered after
+  expect(await screen.findByText('Holiday exported')).toBeVisible();
+  expect(screen.queryByText('Stop')).toBeNull();
+});
+
 it('a failed job keeps back a reason that could name a file while locked', async () => {
   await open();
   const spec: JobSpec = { kind: 'edit', id: 'trip', password: 'password', remove: [], add: [] };

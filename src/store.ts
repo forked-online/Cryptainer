@@ -117,7 +117,10 @@ export const useApp = create<State>((set, get) => ({
     }
     // The window can be reopened while a job runs.
     const job = await ipc.job();
-    if (job) set({ job, dialog: { type: 'job' } });
+    if (job) {
+      get().onJob(job); // it may have ended since we asked
+      set({ dialog: { type: 'job' } });
+    }
   },
 
   refresh: async () => {
