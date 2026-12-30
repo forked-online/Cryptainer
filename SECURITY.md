@@ -2,7 +2,7 @@
 
 ## Report a weakness
 
-Please report it privately: [open a private report](https://github.com/mrvigneshvt/Cryptainer/security/advisories/new).
+Please report it privately: [open a private report](https://github.com/forked-online/Cryptainer/security/advisories/new).
 Don't open a public issue. Say which version you used, the steps, and what an attacker could do.
 Never send a real container or password.
 

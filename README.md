@@ -8,8 +8,8 @@
 
 Free and open source. No account, no cloud, no tracking.
 
-[![Release](https://img.shields.io/github/v/release/mrvigneshvt/Cryptainer)](https://github.com/mrvigneshvt/Cryptainer/releases/latest)
-[![CI](https://github.com/mrvigneshvt/Cryptainer/actions/workflows/ci.yml/badge.svg)](https://github.com/mrvigneshvt/Cryptainer/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/forked-online/Cryptainer)](https://github.com/forked-online/Cryptainer/releases/latest)
+[![CI](https://github.com/forked-online/Cryptainer/actions/workflows/ci.yml/badge.svg)](https://github.com/forked-online/Cryptainer/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Download](#download) · [Website](https://cryptainer.forked.online) · [How the encryption works](docs/CRYPTO.md) · [Contribute](CONTRIBUTING.md)
@@ -41,8 +41,8 @@ There are also tags, search, password hints, automatic locking, an activity hist
 
 | | | |
 |---|---|---|
-| **Android** 7 or newer, 64-bit | [APK](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
-| **Linux** | [AppImage](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-linux.AppImage) · [.deb](https://github.com/mrvigneshvt/Cryptainer/releases/latest/download/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
+| **Android** 7 or newer, 64-bit | [APK](https://github.com/forked-online/Cryptainer/releases/latest/download/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
+| **Linux** | [AppImage](https://github.com/forked-online/Cryptainer/releases/latest/download/Cryptainer-linux.AppImage) · [.deb](https://github.com/forked-online/Cryptainer/releases/latest/download/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
 | **Windows, macOS** | [Build from source](docs/SETUP.md) | Compiled and tested automatically, not yet tried by hand |
 
 Every release lists SHA-256 checksums, so you can check what you downloaded.
@@ -76,7 +76,7 @@ The encryption, file format and storage are a separate crate that knows nothing 
 
 ```toml
 [dependencies]
-cryptainer-core = { git = "https://github.com/mrvigneshvt/Cryptainer", tag = "v2.0.0" }
+cryptainer-core = { git = "https://github.com/forked-online/Cryptainer", tag = "v2.0.0" }
 ```
 
 There's a working example at the top of [its source](crates/cryptainer-core/src/lib.rs). The API can still change between releases.
@@ -84,7 +84,7 @@ There's a working example at the top of [its source](crates/cryptainer-core/src/
 ## Build and contribute
 
 ```bash
-git clone https://github.com/mrvigneshvt/Cryptainer.git
+git clone https://github.com/forked-online/Cryptainer.git
 cd Cryptainer
 npm install
 npm run tauri dev

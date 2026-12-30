@@ -6,7 +6,7 @@ resolver = "2"
 version = "2.0.0" # keep equal to package.json; src/test/version.test.ts checks
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/mrvigneshvt/Cryptainer"
+repository = "https://github.com/forked-online/Cryptainer"
 
 # Encryption is unusably slow without optimisation, even while developing.
 [profile.dev.package.cryptainer-core]

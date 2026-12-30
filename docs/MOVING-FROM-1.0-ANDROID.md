@@ -20,7 +20,7 @@ You need a computer and a USB cable.
 6. In **Cryptainer 2**, make a new container from them. Open it and check your files.
 7. Repeat for each container. Then uninstall the old app and delete the unencrypted copies from the phone and the computer.
 
-If your computer doesn't show that folder, stop and [open an issue](https://github.com/mrvigneshvt/Cryptainer/issues/new).
+If your computer doesn't show that folder, stop and [open an issue](https://github.com/forked-online/Cryptainer/issues/new).
 Nothing is lost while the old app stays installed.
 
 Tested with 1.0.0 on Android 15 in an emulator: Export fails as described, and the downloaded copy matches the original

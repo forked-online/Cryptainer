@@ -6,7 +6,7 @@ Bug reports, ideas, testing on devices we don't have, and code are all welcome.
 
 ## Report a bug
 
-[Open an issue](https://github.com/mrvigneshvt/Cryptainer/issues/new) with your system, the app version, what you did, and what happened.
+[Open an issue](https://github.com/forked-online/Cryptainer/issues/new) with your system, the app version, what you did, and what happened.
 Never attach a container together with its password, or a real private file.
 
 ## Change the code

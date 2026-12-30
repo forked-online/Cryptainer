@@ -1,6 +1,6 @@
 # Cryptainer — Landing Page
 
-Marketing site for [Cryptainer](https://github.com/mrvigneshvt/cryptainer), the
+Marketing site for [Cryptainer](https://github.com/forked-online/Cryptainer), the
 offline encrypted container manager. Built with **Astro** for first-class SEO,
 zero client-side framework hydration, and a static, instantly-cacheable output.
 
