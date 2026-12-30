@@ -6,7 +6,7 @@
 //! file as one section; those are still read, and rewritten in chunks on edit.
 //! Format 1: `salt 16 | nonce 12 | sealed JSON holding every file`.
 
-use crate::crypto::{derive_key, Cipher, KdfParams, NONCE, SALT, TAG};
+use crate::crypto::{derive_key, Cipher, KdfParams, Verifier, NONCE, SALT, TAG};
 use crate::ctl::{Ctl, Stage};
 use crate::error::{Error, Result};
 use serde::{Deserialize, Serialize};
@@ -92,6 +92,8 @@ pub(crate) struct Blob {
     pub cipher: Arc<Cipher>,
     pub salt: [u8; SALT],
     entries: Vec<Entry>,
+    /// SHA-256 of everything before the file sections, as it was when it opened.
+    head: [u8; 32],
     /// False if the file is shorter or longer than its contents say.
     pub complete: bool,
     cache: Mutex<VecDeque<(usize, usize, Arc<Plain>)>>,
@@ -287,6 +289,7 @@ impl Blob {
         }
         let mut json = Zeroizing::new(vec![0; to_usize(meta_len)?]);
         read_at(&file, &mut json, HEADER)?;
+        let digest = Sha256::new().chain_update(head).chain_update(&*json).finalize().into();
         cipher.open(&mut json, &nonce).map_err(|_| Error::WrongPassword)?;
         let meta: Metadata = serde_json::from_slice(&json).map_err(|_| Error::Damaged)?;
 
@@ -328,6 +331,7 @@ impl Blob {
             cipher,
             salt,
             entries,
+            head: digest,
             complete: at == len,
             cache: Mutex::default(),
         })
@@ -429,22 +433,22 @@ impl Blob {
         let e = &self.entries[index];
         if e.meta.chunks.is_none() {
             self.verify_whole(e)?;
+            let mut reader = WholeReader::new(self, e);
+            let mut buf = Zeroizing::new(vec![0; CHUNK]);
+            loop {
+                let n = reader.read(&mut buf)?;
+                if n == 0 {
+                    return Ok(());
+                }
+                out.write_all(&buf[..n])?;
+                ctl.add(n as u64)?;
+            }
         }
-        let mut at = 0;
         for s in &e.sections {
-            if e.meta.chunks.is_some() {
-                let mut data = Zeroizing::new(self.sealed(s)?);
-                self.cipher.open(&mut data, &s.nonce)?;
-                out.write_all(&data)?;
-                ctl.add(s.size)?;
-                continue;
-            }
-            while at < s.size {
-                let part = self.read(index, at, CHUNK)?;
-                out.write_all(&part)?;
-                at += part.len() as u64;
-                ctl.add(part.len() as u64)?;
-            }
+            let mut data = Zeroizing::new(self.sealed(s)?);
+            self.cipher.open(&mut data, &s.nonce)?;
+            out.write_all(&data)?;
+            ctl.add(s.size)?;
         }
         Ok(())
     }
@@ -463,6 +467,12 @@ impl Blob {
         let len = self.file.metadata()?.len();
         let mut head = vec![0; to_usize(start.unwrap_or(len).min(len))?];
         read_at(&self.file, &mut head, 0)?;
+        // The open copy of the list is fine, so without this the damage would go unseen until it locks.
+        if Sha256::digest(&head)[..] != self.head {
+            return Err(Error::invalid(
+                "This container's file list is damaged on disk, so it won't open again once it locks. Save copies of your files now.",
+            ));
+        }
         hash.update(&head);
         let threads = threads();
         for (i, e) in self.entries.iter().enumerate() {
@@ -622,11 +632,7 @@ pub(crate) fn write(out: &mut File, cipher: &Cipher, salt: &[u8; SALT], items: V
                     }
                 } else {
                     from.verify_whole(e)?;
-                    let mut reader = EntryReader {
-                        blob: from,
-                        index,
-                        at: 0,
-                    };
+                    let mut reader = WholeReader::new(from, e);
                     seal_all(&mut reader, Some(e.meta.size), cipher, &mut |s, n| put(out, s, n))?;
                 }
                 FileMeta {
@@ -659,21 +665,66 @@ fn changed() -> Error {
     Error::invalid("A file changed while it was being locked. Nothing was saved. Try again.")
 }
 
-struct EntryReader<'a> {
-    blob: &'a Blob,
-    index: usize,
+/// Reads an old single-section file and authenticates the very bytes it hands out.
+/// An earlier check isn't enough: the disk can go bad after it. The last piece is held
+/// back until the tag matches, so the reader never ends normally on damaged data.
+struct WholeReader<'a> {
+    file: &'a File,
+    cipher: &'a Cipher,
+    section: &'a Section,
+    verifier: Option<Verifier>,
     at: u64,
+    piece: Plain,
+    used: usize,
 }
 
-impl Read for EntryReader<'_> {
+impl<'a> WholeReader<'a> {
+    fn new(blob: &'a Blob, entry: &'a Entry) -> Self {
+        let section = &entry.sections[0];
+        Self {
+            file: &blob.file,
+            cipher: &blob.cipher,
+            section,
+            verifier: Some(blob.cipher.verifier(&section.nonce)),
+            at: 0,
+            piece: Plain::default(),
+            used: 0,
+        }
+    }
+
+    fn next(&mut self) -> Result<()> {
+        let Some(verifier) = self.verifier.as_mut() else {
+            return Ok(());
+        };
+        let s = self.section;
+        let n = to_usize((s.size - self.at).min(CHUNK as u64))?;
+        let mut piece = Zeroizing::new(vec![0; n]);
+        read_at(self.file, &mut piece, s.at + self.at)?;
+        verifier.update(&piece);
+        self.cipher.decrypt_verified_at(&s.nonce, self.at, &mut piece)?;
+        self.at += n as u64;
+        if self.at == s.size {
+            let mut tag = [0; TAG];
+            read_at(self.file, &mut tag, s.at + s.size)?;
+            if let Some(v) = self.verifier.take() {
+                v.finish(&tag)?;
+            }
+        }
+        (self.piece, self.used) = (piece, 0);
+        Ok(())
+    }
+}
+
+impl Read for WholeReader<'_> {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let part = self
-            .blob
-            .read(self.index, self.at, buf.len().min(CHUNK))
-            .map_err(std::io::Error::other)?;
-        buf[..part.len()].copy_from_slice(&part);
-        self.at += part.len() as u64;
-        Ok(part.len())
+        if self.used == self.piece.len() {
+            self.piece.clear();
+            self.used = 0;
+            self.next().map_err(std::io::Error::other)?;
+        }
+        let n = (&self.piece[self.used..]).read(buf)?;
+        self.used += n;
+        Ok(n)
     }
 }
 
@@ -810,6 +861,9 @@ pub(crate) fn write_checked(
     write(out, &cipher, salt, items, ctl)?;
     ctl.stage(Stage::Checking);
     let blob = Blob::open(out.try_clone()?, cipher)?;
+    if blob.salt != *salt {
+        return Err(Error::Damaged); // nothing seals the salt, and without it the password is useless
+    }
     let (sha, bad) = blob.check(ctl)?;
     if !bad.is_empty() {
         return Err(Error::Damaged);

@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock, Weak};
 use std::time::Instant;
 use tokio::sync::OwnedMutexGuard;
@@ -136,6 +136,8 @@ impl Session {
 pub struct Vault {
     store: Store,
     sessions: Mutex<HashMap<String, Arc<Session>>>,
+    /// Goes up each time everything locks, so an unlock under way then can't finish after it.
+    locks: AtomicU64,
     writers: Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
 }
 
@@ -160,10 +162,15 @@ fn optional(text: Option<String>, max: usize, what: &str) -> Result<Option<Strin
 }
 
 fn count(files: usize) -> Result<u32> {
-    u32::try_from(files)
-        .ok()
-        .filter(|_| files <= MAX_FILES)
-        .ok_or_else(|| Error::invalid("A container can hold up to 10,000 files."))
+    u32::try_from(files).map_err(|_| Error::Damaged)
+}
+
+/// Only for adding files. Older versions had no limit, and what they made must open.
+fn room_for(files: usize) -> Result<()> {
+    if files > MAX_FILES {
+        return Err(Error::invalid("A container can hold up to 10,000 files."));
+    }
+    Ok(())
 }
 
 impl Vault {
@@ -172,6 +179,7 @@ impl Vault {
         Ok(Self {
             store: Store::open(dir).await?,
             sessions: Mutex::default(),
+            locks: AtomicU64::default(),
             writers: Mutex::default(),
         })
     }
@@ -228,7 +236,7 @@ impl Vault {
         if files == 0 {
             return Err(Error::invalid("Add at least one file."));
         }
-        count(files)?;
+        room_for(files)?;
         if self.store.name_taken(name.trim()).await? {
             return Err(Error::invalid("You already have a container with this name."));
         }
@@ -355,6 +363,7 @@ impl Vault {
     /// Unlock. Takes the same time for any size: only the list of files is read.
     /// Contents are authenticated piece by piece when used.
     pub async fn unlock(&self, id: &str, password: Password, ctl: Arc<Ctl>) -> Result<Saved> {
+        let locks = self.locks.load(SeqCst);
         let mut meta = self.store.get(id).await?;
         // Format 1 is rewritten on unlock, so it needs the same protection as an edit.
         let mut _writer = None;
@@ -422,8 +431,14 @@ impl Vault {
             files: session.files()?,
             container: meta,
         };
-        if let Some(old) = self.sessions().insert(id.to_owned(), session) {
-            old.locked.store(true, SeqCst);
+        {
+            let mut sessions = self.sessions();
+            if self.locks.load(SeqCst) != locks {
+                return Err(Error::Locked);
+            }
+            if let Some(old) = sessions.insert(id.to_owned(), session) {
+                old.locked.store(true, SeqCst);
+            }
         }
         self.store
             .record("unlock", Some(id), Some(&saved.container.name), None)
@@ -464,10 +479,18 @@ impl Vault {
     }
 
     pub async fn lock_all(&self) {
-        let ids: Vec<String> = self.sessions().keys().cloned().collect();
+        let ids: Vec<String> = {
+            let sessions = self.sessions();
+            self.locks.fetch_add(1, SeqCst);
+            sessions.keys().cloned().collect()
+        };
         for id in ids {
             self.lock(&id).await;
         }
+    }
+
+    pub fn is_open(&self, id: &str) -> bool {
+        self.sessions().contains_key(id)
     }
 
     pub fn files(&self, id: &str) -> Result<Vec<FileEntry>> {
@@ -527,7 +550,9 @@ impl Vault {
         if blob.files().count() - kept.len() != remove.iter().collect::<std::collections::HashSet<_>>().len() {
             return Err(Error::NotFound);
         }
-        count(kept.len() + add.len())?;
+        if !add.is_empty() {
+            room_for(kept.len() + add.len())?;
+        }
         if kept.len() + add.len() == 0 {
             return Err(Error::invalid(
                 "A container needs at least one file. Delete the container instead.",
@@ -945,5 +970,58 @@ fn place(part: &Path, folder: &Path, name: &str) -> Result<String> {
 fn remove_partial(path: &Path) {
     if let Err(e) = std::fs::remove_file(path) {
         eprintln!("could not remove a partial copy: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Version 1.0.0 had no limit on the number of files.
+    #[tokio::test]
+    async fn more_files_than_we_allow_today_still_open() {
+        let dir = tempfile::tempdir().unwrap();
+        let v = Vault::open(dir.path()).await.unwrap();
+        let empty = || Source {
+            name: "f".into(),
+            mime: String::new(),
+            size: Some(0),
+            data: Box::new(std::io::empty()),
+        };
+        let kdf = KdfParams {
+            kdf: "argon2id".into(),
+            memory_kb: Some(64),
+            iterations: 1,
+            parallelism: Some(1),
+        };
+        let password = || Password::from("long enough".to_owned());
+        let request = CreateRequest {
+            name: "a".into(),
+            password: password(),
+            kdf: kdf.clone(),
+            hint: None,
+            tags: None,
+            files: vec![empty()],
+        };
+        let mut meta = v.create(request, Arc::default()).await.unwrap();
+        let mut new = v.store.new_file(&meta.id).unwrap();
+        let salt = random();
+        let cipher = Arc::new(Cipher::new(derive_key("long enough", &salt, &kdf).unwrap()));
+        let items = (0..=MAX_FILES).map(|i| Item::New {
+            id: i.to_string(),
+            source: empty(),
+        });
+        let (_, sha) = write_checked(&mut new.file, cipher, &salt, items.collect(), &Ctl::default()).unwrap();
+        let old = std::mem::replace(&mut meta.blob_path, new.text.clone());
+        meta.blob_sha256 = sha;
+        v.store.publish(new, &meta, Some(&old)).await.unwrap();
+
+        let opened = v.unlock(&meta.id, password(), Arc::default()).await.unwrap();
+        assert_eq!(opened.files.len(), MAX_FILES + 1);
+        let id = meta.id;
+        let more = v.edit(&id, password(), vec![], vec![empty()], Arc::default()).await;
+        assert!(more.is_err(), "but it can't grow");
+        let fewer = v.edit(&id, password(), vec!["0".into()], vec![], Arc::default()).await;
+        assert_eq!(fewer.unwrap().files.len(), MAX_FILES);
     }
 }

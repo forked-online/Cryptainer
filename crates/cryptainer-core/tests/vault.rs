@@ -615,3 +615,58 @@ async fn unknown_sizes_and_estimates() {
     assert!(0.0 < small && small < large && large < 600.0, "{small} {large}");
     assert_eq!(blobs(dir.path()).len(), 1);
 }
+
+#[tokio::test]
+async fn check_notices_a_file_list_damaged_after_unlocking() {
+    // Salt, metadata length, nonce, and the sealed list itself.
+    for at in [3, 17, 25, 60] {
+        let (v, dir) = vault().await;
+        let m = v
+            .create(request("a", vec![source("f", 1, 3 * MB)]), ctl())
+            .await
+            .unwrap();
+        v.unlock(&m.id, pw(PW), ctl()).await.unwrap();
+        flip(&dir.path().join("blobs").join(&blobs(dir.path())[0]), at);
+        let e = v.check(&m.id, ctl()).await.expect_err("it can't be opened again");
+        assert!(e.to_string().contains("Save copies"), "byte {at}: {e}");
+        assert_eq!(
+            v.list().await.unwrap()[0].blob_sha256,
+            m.blob_sha256,
+            "the good checksum must stay"
+        );
+        assert!(v.export(&m.id, tempfile::tempfile().unwrap(), ctl()).await.is_err());
+        // It's still open, so everything can be rescued.
+        assert_file(&v, &m.id, 0, 1, 3 * MB as usize).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn locking_everything_also_stops_an_unlock_that_is_under_way() {
+    let (v, _dir) = vault().await;
+    let v = Arc::new(v);
+    let slow = KdfParams {
+        memory_kb: Some(262_144),
+        iterations: 4,
+        ..kdf()
+    };
+    let m = v
+        .create(
+            CreateRequest {
+                kdf: slow,
+                ..request("a", vec![source("f", 1, 10)])
+            },
+            ctl(),
+        )
+        .await
+        .unwrap();
+    let job = tokio::spawn({
+        let (v, id) = (v.clone(), m.id.clone());
+        async move { v.unlock(&id, pw(PW), ctl()).await }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    assert!(!job.is_finished(), "the lock must arrive first");
+    v.lock_all().await;
+    assert_eq!(job.await.unwrap().unwrap_err().code(), "locked");
+    assert_eq!(v.files(&m.id).unwrap_err().code(), "locked");
+    v.unlock(&m.id, pw(PW), ctl()).await.unwrap();
+}

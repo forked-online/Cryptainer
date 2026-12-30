@@ -138,3 +138,30 @@ async fn old_exports_import() {
         assert_eq!(blobs(dir.path()).len(), 1);
     }
 }
+
+#[tokio::test]
+async fn an_old_file_damaged_after_it_was_viewed_is_not_saved_as_good() {
+    let id = "44444444-4444-4444-8444-444444444444";
+    let dir = tempfile::tempdir().unwrap();
+    old_vault(dir.path(), "f3-whole.enc", 2, id).await;
+    let v = Vault::open(dir.path()).await.unwrap();
+    v.unlock(id, pw(PW), ctl()).await.unwrap();
+    assert_contents(&v, id).await; // viewing it proves it was fine then
+    let path = dir.path().join("blobs").join(format!("{id}.enc"));
+    let mut bytes = std::fs::read(&path).unwrap();
+    let at = bytes.len() - 5000; // inside clip.mp4
+    bytes[at] ^= 1;
+    std::fs::write(&path, bytes).unwrap();
+
+    let e = v
+        .edit(id, pw(PW), vec![], vec![source("new", 9, 10)], ctl())
+        .await
+        .unwrap_err();
+    assert_eq!(e.code(), "damaged");
+    assert!(path.exists(), "the old version must stay");
+    let clip = v.files(id).unwrap()[2].id.clone();
+    let out = tempfile::tempdir().unwrap();
+    let copies = v.save_copies(id, vec![clip], out.path().into(), ctl()).await.unwrap();
+    assert!(copies[0].error.is_some(), "a changed copy must not be called good");
+    assert_eq!(std::fs::read_dir(out.path()).unwrap().count(), 0);
+}
