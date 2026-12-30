@@ -1,5 +1,5 @@
 import { count, duration, took } from '../lib/format';
-import { active, useApp } from '../store';
+import { active, shown, useApp } from '../store';
 import { ipc } from '../ipc';
 import type { Job, JobKind } from '../types';
 import { Icon } from './Icon';
@@ -78,7 +78,6 @@ const KEPT: Partial<Record<Job['kind'], string>> = {
 };
 
 function Outcome({ job }: { job: Job }) {
-  const isOpen = useApp((s) => !!job.containerId && !!s.open[job.containerId]);
   const r = job.result;
   if (job.state === 'stopped') return <p>{KEPT[job.kind] ?? 'Nothing was changed. Your files are where they were.'}</p>;
   if (job.state === 'failed') return <p>{job.error?.message}</p>;
@@ -103,9 +102,6 @@ function Outcome({ job }: { job: Job }) {
         <p>{r?.path && !r.path.startsWith('content:') ? `Saved as ${r.path}.` : 'Saved where you chose.'} It opens with the same password.</p>
       )}
       {job.kind === 'check' && r?.repaired && <p>Its record was out of date, so it was corrected. You can export it again.</p>}
-      {!isOpen && (r?.damaged?.includes('') || r?.copies?.some((c) => c.error && !c.name)) && (
-        <p>Unlock the container to see which files.</p>
-      )}
       {failed.length > 0 && (
         <ul className="failed">
           {failed.map((f, i) => (
@@ -120,8 +116,9 @@ function Outcome({ job }: { job: Job }) {
   );
 }
 
-export function JobDialog({ job }: { job: Job }) {
-  const { closeJob, select, fail } = useApp();
+export function JobDialog({ job: whole }: { job: Job }) {
+  const { closeJob, select, show, fail, open, containers } = useApp();
+  const job = shown(whole, open);
   const step = job.kind === 'create' ? 3 : undefined;
   if (active(job)) {
     return (
@@ -159,6 +156,7 @@ export function JobDialog({ job }: { job: Job }) {
     );
   }
   const good = job.state === 'done' && !job.result?.failed?.length && !job.result?.damaged?.length && !job.result?.copies?.some((c) => c.error);
+  const unlockFirst = !good && job.state !== 'stopped' && job.hidden && containers?.find((c) => c.id === job.containerId)?.id;
   const made = job.kind === 'create' ? job.result?.container : undefined;
   const done = () => {
     if (made) select(made.id);
@@ -172,9 +170,24 @@ export function JobDialog({ job }: { job: Job }) {
       onClose={closeJob}
       onSubmit={done}
       actions={
-        <button className="button primary" autoFocus>
-          Done
-        </button>
+        <>
+          <button className="button primary" autoFocus>
+            Done
+          </button>
+          {unlockFirst && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                // The job stays, one click away, until they are done with it.
+                show(null);
+                select(unlockFirst);
+              }}
+            >
+              Unlock to see which
+            </button>
+          )}
+        </>
       }
     >
       <div className={good ? 'badge' : 'badge warn'}>

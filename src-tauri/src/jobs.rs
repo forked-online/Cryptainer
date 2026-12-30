@@ -81,39 +81,6 @@ impl Status {
         jobs.status().unwrap()
     }
 
-    /// What the page may see. A locked container keeps the names of its files to itself;
-    /// counts and reasons stay, and the names come back once it's open again.
-    pub fn visible(mut self, is_open: impl Fn(&str) -> bool) -> Self {
-        let inside = matches!(self.kind, "edit" | "copies" | "check");
-        if !inside || self.container_id.as_deref().is_none_or(is_open) {
-            return self;
-        }
-        self.progress.file_name.clear();
-        if let Some(result) = self.result.as_mut().and_then(Value::as_object_mut) {
-            if let Some(files) = result.get_mut("files") {
-                *files = json!([]);
-            }
-            for name in result
-                .get_mut("damaged")
-                .and_then(Value::as_array_mut)
-                .into_iter()
-                .flatten()
-            {
-                *name = json!("");
-            }
-            for copy in result
-                .get_mut("copies")
-                .and_then(Value::as_array_mut)
-                .into_iter()
-                .flatten()
-            {
-                copy["name"] = json!("");
-                copy["written_path"] = Value::Null;
-            }
-        }
-        self
-    }
-
     pub fn active(&self) -> bool {
         matches!(self.state, State::Running | State::Stopping)
     }
@@ -299,18 +266,8 @@ pub async fn start(app: AppHandle, spec: Spec) -> Result<Status> {
     Ok(status)
 }
 
-/// The current job, as far as the page may see it.
-pub fn shown(app: &AppHandle) -> Option<Status> {
-    app.state::<App>().jobs.status().map(|s| visible(app, s))
-}
-
-fn visible(app: &AppHandle, status: Status) -> Status {
-    let vault = vault(app);
-    status.visible(|id| vault.as_ref().is_ok_and(|v| v.is_open(id)))
-}
-
 fn emit(app: &AppHandle, status: &Status) {
-    if let Err(e) = app.emit("job", visible(app, status.clone())) {
+    if let Err(e) = app.emit("job", status) {
         eprintln!("could not report progress: {e}");
     }
 }
@@ -455,27 +412,6 @@ mod tests {
         let slow = p.remaining(30.0, &at(480, 1000)).unwrap();
         assert!((slow - 52.0).abs() < 1.0, "slowed down to 10/s: {slow}");
         assert_eq!(Pace::default().remaining(5.0, &at(10, 0)), None, "unknown size");
-    }
-
-    #[test]
-    fn a_locked_container_does_not_show_its_file_names() {
-        let mut s = Status::sample("copies");
-        s.container_id = Some("id".into());
-        s.progress.file_name = "secret.jpg".into();
-        s.result = Some(json!({
-            "files": [{ "name": "secret.jpg" }],
-            "damaged": ["secret.jpg", "secret.pdf"],
-            "copies": [{ "name": "secret.jpg", "written_path": "/out/secret.jpg", "error": "disk" }],
-        }));
-        assert!(json!(s.clone().visible(|_| true)).to_string().contains("secret"));
-        let locked = json!(s.clone().visible(|_| false));
-        assert!(!locked.to_string().contains("secret"), "{locked}");
-        // How many, and why, still shows.
-        assert_eq!(locked["result"]["damaged"].as_array().unwrap().len(), 2);
-        assert_eq!(locked["result"]["copies"][0]["error"], "disk");
-        // An export works on a locked container and shows only its name.
-        s.kind = "export";
-        assert_eq!(s.visible(|_| false).progress.file_name, "secret.jpg");
     }
 
     #[test]

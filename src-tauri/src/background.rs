@@ -45,8 +45,14 @@ pub fn outcome(s: &Status) -> String {
         .as_ref()
         .and_then(|e| e["message"].as_str())
         .unwrap_or("Something went wrong.");
+    let vague = s
+        .error
+        .as_ref()
+        .is_some_and(|e| e["code"] == "io" || e["code"] == "invalid");
     match (s.state, s.kind) {
         (State::Stopped, kind) => stopped(kind).into(),
+        // It can show on a lock screen, and these reasons can quote a file name.
+        (State::Failed, "edit" | "copies" | "check") if vague => "It didn't finish. Open Cryptainer to see why.".into(),
         (State::Failed, _) => reason.into(),
         (_, "create") => "Locked and checked.".into(),
         (_, "edit") => "Changes saved and checked.".into(),
@@ -223,6 +229,22 @@ mod tests {
         let mut failed = Status::sample("create");
         failed.state = State::Failed;
         assert!(needs_attention(&failed));
+    }
+
+    #[test]
+    fn a_notification_never_quotes_a_file_inside_a_container() {
+        let failed = |kind, e: cryptainer_core::Error| {
+            let mut s = Status::sample(kind);
+            (s.state, s.error) = (State::Failed, Some(serde_json::json!(e)));
+            outcome(&s)
+        };
+        let named = || cryptainer_core::Error::invalid("No access to secret.jpg");
+        assert_eq!(failed("edit", named()), "It didn't finish. Open Cryptainer to see why.");
+        assert_eq!(failed("export", named()), "No access to secret.jpg");
+        assert_eq!(
+            failed("edit", cryptainer_core::Error::DiskFull),
+            "There isn't enough free space."
+        );
     }
 
     #[test]

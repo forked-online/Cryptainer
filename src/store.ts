@@ -41,14 +41,35 @@ interface State {
   startJob(spec: JobSpec): Promise<AppError | null>;
   onJob(job: Job): void;
   closeJob(): Promise<void>;
-  /** Ask again: file names in a job are hidden while its container is locked. */
-  syncJob(): Promise<void>;
   /** Step out of whatever is on top. False if there is nothing left to leave. */
   back(): boolean;
 }
 
 export type ActiveJob = Job & { state: 'running' | 'stopping' };
 export const active = (job: Job | null): job is ActiveJob => job?.state === 'running' || job?.state === 'stopping';
+
+/**
+ * A job as it may be shown. File names are part of what a container protects, so they show
+ * only while it's open. Everything that displays a job goes through here.
+ */
+export function shown(job: Job, open: Record<string, Opened>): Job & { hidden: boolean } {
+  const inside = job.kind === 'edit' || job.kind === 'copies' || job.kind === 'check';
+  if (!inside || !job.containerId || open[job.containerId]) return { ...job, hidden: false };
+  // These reasons can quote a path or a system message.
+  const vague = job.error && ['io', 'invalid'].includes(job.error.code);
+  return {
+    ...job,
+    hidden: true,
+    fileName: '',
+    error: vague ? { code: 'hidden', message: 'Something went wrong. Unlock the container to see the details.' } : job.error,
+    result: job.result && {
+      ...job.result,
+      files: undefined,
+      damaged: job.result.damaged?.map(() => ''),
+      copies: job.result.copies?.map((c) => ({ ...c, name: '', written_path: null, error: c.error && 'This copy wasn’t saved.' })),
+    },
+  };
+}
 
 const interrupted = (kind: string, name: string, platform: string) => {
   const partial =
@@ -87,7 +108,6 @@ export const useApp = create<State>((set, get) => ({
     ipc.onLocked(() => {
       locks++;
       set({ open: {}, file: null });
-      void get().syncJob();
     });
     const { autoLockTimeout, hideFromScreenshots } = useSettings.getState();
     await Promise.all([ipc.autoLock(autoLockTimeout), ipc.hideFromScreenshots(hideFromScreenshots), get().refresh()]);
@@ -112,17 +132,6 @@ export const useApp = create<State>((set, get) => ({
   fail: (e) => set({ notice: { text: asError(e).message, bad: true } }),
   clearNotice: () => set({ notice: null }),
 
-  syncJob: async () => {
-    const { job } = get();
-    if (!job) return;
-    try {
-      const now = await ipc.job();
-      if (now && get().job?.id === now.id) set({ job: now });
-    } catch (e) {
-      get().fail(e);
-    }
-  },
-
   unlock: async (id, password) => {
     const before = locks;
     try {
@@ -134,7 +143,7 @@ export const useApp = create<State>((set, get) => ({
       }
       set((s) => ({ open: { ...s.open, [id]: opened } }));
       if (!opened.complete) get().say('Part of this container’s encrypted file is missing. Save copies of what still opens.', true);
-      await Promise.all([get().refresh(), get().syncJob()]);
+      await get().refresh();
       return null;
     } catch (e) {
       return asError(e);
