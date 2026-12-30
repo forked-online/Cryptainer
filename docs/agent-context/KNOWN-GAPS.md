@@ -16,7 +16,6 @@
 - Android can't confirm that a cloud provider, such as Drive, finished uploading a saved file.
 - Locking wipes the key once nothing uses it. A job saving copies keeps it until it ends. Data already handed to the web view is freed, not wiped.
 - No highlighting for Java, C#, Ruby, PHP, Scala, R, shell and Sass: shown as plain text with line numbers.
-- Android's status bar icons follow the system theme, not the app's, so they can be hard to see when the two differ.
 - Web addresses on the About page are text to copy, not links: the app opens nothing online.
 - An older copy of a container put back by someone else opens normally.
 

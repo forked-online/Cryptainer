@@ -269,6 +269,21 @@ fn hide_from_screenshots(app: AppHandle, on: bool) -> bool {
     }
 }
 
+/// The colour around the page: behind the keyboard, while resizing, under the status bar.
+/// Until the page reports it, that is the splash's.
+#[tauri::command]
+fn set_background(app: AppHandle, color: tauri::window::Color) -> Result<()> {
+    #[cfg(target_os = "android")]
+    android::set_background(&app, color);
+    #[cfg(desktop)]
+    if let Some(window) = app.get_webview_window("main") {
+        window
+            .set_background_color(Some(color))
+            .map_err(|e| Error::invalid(e.to_string()))?;
+    }
+    Ok(())
+}
+
 fn open_app(app: &AppHandle) -> App {
     let opened = app.path().app_data_dir().map_err(|e| e.to_string()).and_then(|dir| {
         tauri::async_runtime::block_on(Vault::open(&dir))
@@ -362,6 +377,7 @@ pub fn run() {
             touch,
             set_auto_lock,
             hide_from_screenshots,
+            set_background,
         ])
         .build(tauri::generate_context!());
     match app {

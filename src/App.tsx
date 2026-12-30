@@ -9,6 +9,7 @@ import { JobDialog } from './components/JobView';
 import { List, Overview } from './components/Lists';
 import { Notice } from './components/Notice';
 import { SettingsPage } from './components/SettingsPage';
+import { endSplash } from './splash';
 import { useApp } from './store';
 
 export function useNarrow(): boolean {
@@ -97,7 +98,7 @@ function Dialogs() {
 }
 
 export default function App() {
-  const { about, page, current, dialog } = useApp();
+  const { about, containers, page, current, dialog } = useApp();
   const narrow = useNarrow();
   const over = useDrop();
   const [broken, setBroken] = useState<string | null>(null);
@@ -111,6 +112,10 @@ export default function App() {
   }, []);
 
   const problem = about?.problem ?? broken;
+  const ready = !!problem || containers !== null;
+  useEffect(() => {
+    if (ready) endSplash();
+  }, [ready]);
   if (problem) {
     return (
       <main className="empty">

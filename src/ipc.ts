@@ -1,9 +1,15 @@
-import { onBackButtonPress } from '@tauri-apps/api/app';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { About, AppError, AuditEvent, Chosen, Container, FileEntry, Job, JobSpec, Kdf, Opened } from './types';
 
 /** Everything the interface can ask the app to do. */
+declare global {
+  interface Window {
+    /** Android only: MainActivity.kt */
+    CryptainerWindow?: { handleBack(on: boolean): void };
+  }
+}
+
 export interface Ipc {
   start(): Promise<About>;
   containers(): Promise<Container[]>;
@@ -26,6 +32,8 @@ export interface Ipc {
   touch(): Promise<void>;
   autoLock(ms: number | null): Promise<void>;
   hideFromScreenshots(on: boolean): Promise<boolean>;
+  /** The page's colour, as #rgb or #rrggbb. */
+  setBackground(color: string): Promise<void>;
   onJob(f: (job: Job) => void): void;
   onLocked(f: () => void): void;
   /** Android only. Resolves to a function that stops listening. */
@@ -55,11 +63,16 @@ const real: Ipc = {
   touch: () => invoke('touch'),
   autoLock: (ms) => invoke('set_auto_lock', { ms }),
   hideFromScreenshots: (on) => invoke('hide_from_screenshots', { on }),
+  setBackground: (color) => invoke('set_background', { color }),
   onJob: (f) => void listen<Job>('job', (e) => f(e.payload)),
   onLocked: (f) => void listen('locked', f),
   onBack: async (f) => {
-    const listener = await onBackButtonPress(f);
-    return () => listener.unregister();
+    window.addEventListener('android-back', f);
+    window.CryptainerWindow?.handleBack(true);
+    return async () => {
+      window.removeEventListener('android-back', f);
+      window.CryptainerWindow?.handleBack(false);
+    };
   },
   onDrop: (over, drop) => {
     void listen('tauri://drag-enter', () => over(true));

@@ -167,6 +167,7 @@ export function demo(): Ipc {
     touch: async () => {},
     autoLock: async () => {},
     hideFromScreenshots: async () => false,
+    setBackground: async () => {},
     onJob: (f) => {
       onJob = f;
     },

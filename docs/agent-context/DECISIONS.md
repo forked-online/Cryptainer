@@ -2,6 +2,9 @@
 
 Newest first.
 
+- 2026-12-31: The Android window changes colour only after the page has drawn (`postVisualStateCallback`), and the system splash is removed without its fade. Otherwise the launch flashes pale.
+- 2026-12-31: The app icon keeps the original whale, on graphite. The owner turned down a redrawn whale. Source: `src-tauri/icons/source/`.
+- 2026-12-31: Android's Back button and screenshot protection live in `MainActivity.kt`. Tauri's `back-button` event and plugins stay tied to the first window of the process.
 - 2026-12-31: The Android release is a new app, `online.forked.cryptainer`, with a new key. The key that signed 1.0.0 is lost, so Android can't update that app. Debug builds keep `com.cryptainer.app`, which `tauri android dev` expects.
 - 2026-12-31: The Android key stays on the owner's machine. GitHub builds only the Linux packages.
 - 2026-12-31: Releases are Linux and Android. Windows and macOS wait until someone has run them.

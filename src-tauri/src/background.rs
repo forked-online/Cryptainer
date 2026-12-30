@@ -32,6 +32,7 @@ fn tally(s: &Status) -> (usize, usize) {
 }
 
 /// Something the user must see before they delete anything.
+#[cfg(any(desktop, test))]
 fn needs_attention(s: &Status) -> bool {
     s.state == State::Failed || tally(s).1 > 0
 }

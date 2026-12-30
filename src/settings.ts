@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { reportBackground } from './splash';
 import { LEVELS } from './types';
 
 export const THEMES = { system: 'Match system', prism: 'Light', cipher: 'Dark', terminal: 'Terminal' } as const;
@@ -50,6 +51,7 @@ function apply(theme: Theme) {
   const shown = theme === 'system' ? (dark.matches ? 'cipher' : 'prism') : theme;
   document.documentElement.dataset.theme = shown;
   document.documentElement.style.colorScheme = shown === 'prism' ? 'light' : 'dark';
+  reportBackground();
 }
 
 export const useSettings = create<Settings & { set: (change: Partial<Settings>) => void }>((set, get) => ({

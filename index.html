@@ -6,6 +6,11 @@
     <title>Cryptainer</title>
   </head>
   <body>
+    <!-- Style attributes only: a style element would make Tauri's CSP block inline styles elsewhere.
+         The mark is placed as in Android's own splash; see splash.test.tsx. -->
+    <div id="splash" aria-hidden="true" style="position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #28323b; transition: opacity 150ms">
+      <div style="width: 161.7px; transform: translate(-2.7px, -1.9px)"><!-- mark --></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

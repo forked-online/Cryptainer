@@ -4,8 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.os.Build
-import android.view.WindowManager
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.app.ActivityCompat
@@ -21,13 +21,19 @@ import app.tauri.plugin.Plugin
 @InvokeArg
 class SecureArgs { var on: Boolean = true }
 
-/** What needs the window. Only the Rust side calls it. See also `Background`. */
+@InvokeArg
+class BackgroundArgs { lateinit var color: String }
+
+/**
+ * What needs the window. Only the Rust side calls it. See also `Background`.
+ * `activity` is the first window of the process, which may have been closed and reopened
+ * since: anything about the window on screen belongs in `MainActivity`.
+ */
 @TauriPlugin
 class BridgePlugin(private val activity: Activity) : Plugin(activity) {
   override fun load(webView: WebView) {
     super.load(webView)
     Background.start(activity.applicationContext)
-    if (secure) setSecure(true)
   }
 
   @Command
@@ -44,28 +50,23 @@ class BridgePlugin(private val activity: Activity) : Plugin(activity) {
 
   @Command
   fun secure(invoke: Invoke) {
-    val on = invoke.parseArgs(SecureArgs::class.java).on
-    secure = on
-    activity.runOnUiThread { setSecure(on) }
+    MainActivity.secure(invoke.parseArgs(SecureArgs::class.java).on)
     invoke.resolve()
   }
 
-  private fun setSecure(on: Boolean) {
-    val flag = WindowManager.LayoutParams.FLAG_SECURE
-    if (on) activity.window.addFlags(flag) else activity.window.clearFlags(flag)
+  @Command
+  fun background(invoke: Invoke) {
+    MainActivity.paint(Color.parseColor(invoke.parseArgs(BackgroundArgs::class.java).color))
+    invoke.resolve()
   }
 
   @Command
   fun askToNotify(invoke: Invoke) {
     val permission = Manifest.permission.POST_NOTIFICATIONS
+    val activity = MainActivity.current ?: activity
     if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(activity, permission) != PackageManager.PERMISSION_GRANTED) {
       ActivityCompat.requestPermissions(activity, arrayOf(permission), 1)
     }
     invoke.resolve()
-  }
-
-  companion object {
-    // On until the settings say otherwise, so nothing shows before they load.
-    private var secure = true
   }
 }
