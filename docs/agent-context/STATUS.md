@@ -1,10 +1,10 @@
 # Status
 
 ## Now
-V2 is on `main` (PR #45). `chore/open-source-ready` cleans up the docs and prepares the 2.0.0 release for Linux and Android.
+[2.0.0](https://github.com/forked-online/Cryptainer/releases/tag/v2.0.0) is public for Linux and Android, built from `0cffff9` (PRs #45, #46, #47).
 
 ## Next
-1. Merge the cleanup, tag `v2.0.0`, try the files from the draft release, publish. Steps: [SETUP.md](../SETUP.md#release).
+1. The owner tries 2.0.0 on a real phone and backs up the Android key.
 2. Someone runs the app on Windows and macOS. Until then there are no downloads for them.
 3. An outside review of the encryption.
 
@@ -13,6 +13,8 @@ None.
 
 ## Ledger
 ### 2026-12-31
+- **2.0.0 published.** All downloads fetched without signing in and match `SHA256SUMS`. The published AppImage and the program inside the `.deb` were started on a virtual screen; the APK is the file that ran on the Android 15 emulator. Not tried: installing the `.deb`, playing video in the AppImage, Android 7 to 14, a real phone.
+- The first `v2.0.0` tag (`a95d561`) and its draft were replaced before publishing, for the false "couldn't start" message.
 - Owner tried the test app on a real phone and reported it fast. No timings or phone model were recorded.
 - CI passed on Linux, Windows, macOS and Android before the merge.
 - **Moving off Android 1.0.0, tested with the released APK on an Android 15 emulator:** Export fails with "No such file or directory" and leaves a 0-byte file. Download works, byte-identical, into the app's private folder, which goes away with the app. The folder can't be changed. Hence [the guide](../MOVING-FROM-1.0-ANDROID.md).
