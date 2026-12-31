@@ -1,10 +1,10 @@
 # Status
 
 ## Now
-[2.0.0](https://github.com/forked-online/Cryptainer/releases/tag/v2.0.0) is public for Linux and Android, built from `0cffff9` (PRs #45, #46, #47).
+[2.0.1](https://github.com/forked-online/Cryptainer/releases/tag/v2.0.1) is public for Linux and Android, built from `c53feac` (PR #49). It only renames the Android app.
 
 ## Next
-1. The owner tries 2.0.0 on a real phone and backs up the Android key.
+1. The owner backs up the Android key.
 2. Someone runs the app on Windows and macOS. Until then there are no downloads for them.
 3. An outside review of the encryption.
 
@@ -13,6 +13,9 @@ None.
 
 ## Ledger
 ### 2026-12-31
+- **2.0.1 published.** The signed APK was installed over the published 2.0.0 on the Android 15 emulator: same certificate, named "Cryptainer", the 2.0.0 container still listed.
+- The owner tested 2.0.0 and reported that everything works. The device wasn't recorded.
+- The emulator itself crashes with `-gpu swiftshader_indirect` when the app opens. `-gpu host` works.
 - **2.0.0 published.** All downloads fetched without signing in and match `SHA256SUMS`. The published AppImage and the program inside the `.deb` were started on a virtual screen; the APK is the file that ran on the Android 15 emulator. Not tried: installing the `.deb`, playing video in the AppImage, Android 7 to 14, a real phone.
 - The first `v2.0.0` tag (`a95d561`) and its draft were replaced before publishing, for the false "couldn't start" message.
 - Owner tried the test app on a real phone and reported it fast. No timings or phone model were recorded.
