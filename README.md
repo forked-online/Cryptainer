@@ -41,8 +41,8 @@ There are also tags, search, password hints, automatic locking, an activity hist
 
 | | | |
 |---|---|---|
-| **Android** 7 or newer, 64-bit | [APK](https://github.com/forked-online/Cryptainer/releases/download/v2.0.0/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
-| **Linux** | [AppImage](https://github.com/forked-online/Cryptainer/releases/download/v2.0.0/Cryptainer-linux.AppImage) · [.deb](https://github.com/forked-online/Cryptainer/releases/download/v2.0.0/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
+| **Android** 7 or newer, 64-bit | [APK](https://github.com/forked-online/Cryptainer/releases/download/v2.0.1/Cryptainer-android.apk) | Coming from 1.0? [Read this first](docs/MOVING-FROM-1.0-ANDROID.md) |
+| **Linux** | [AppImage](https://github.com/forked-online/Cryptainer/releases/download/v2.0.1/Cryptainer-linux.AppImage) · [.deb](https://github.com/forked-online/Cryptainer/releases/download/v2.0.1/Cryptainer-linux-amd64.deb) | 64-bit Intel or AMD |
 | **Windows, macOS** | [Build from source](docs/SETUP.md) | Compiled and tested automatically, not yet tried by hand |
 
 Every release lists SHA-256 checksums, so you can check what you downloaded.
@@ -76,7 +76,7 @@ The encryption, file format and storage are a separate crate that knows nothing 
 
 ```toml
 [dependencies]
-cryptainer-core = { git = "https://github.com/forked-online/Cryptainer", tag = "v2.0.0" }
+cryptainer-core = { git = "https://github.com/forked-online/Cryptainer", tag = "v2.0.1" }
 ```
 
 There's a working example at the top of [its source](crates/cryptainer-core/src/lib.rs). The API can still change between releases.

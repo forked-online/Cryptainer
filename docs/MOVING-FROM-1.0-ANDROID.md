@@ -1,7 +1,10 @@
 # Moving from 1.0 on Android
 
-Cryptainer 2 installs as a **new app next to the old one**. It can't update the old app or see its containers, because the
-key that signed 1.0 was lost. Your files have to be moved once, by hand.
+Cryptainer 2.0 and later install as a **new app next to the old one**. The new app can't update the old one or see its
+containers, because the key that signed 1.0 was lost. Your files have to be moved once, by hand.
+
+**Both apps are called Cryptainer. Tell them apart by the icon:** the old app's whale is on white, the new app's is on dark
+grey. (Version 2.0.0 was called "Cryptainer 2".)
 
 **Don't uninstall the old app until you've opened your files somewhere else.** Uninstalling deletes its containers and
 everything it downloaded.
@@ -23,11 +26,11 @@ never mix.
 4. Copy everything from the phone's folder into the container's folder on the computer.
 5. Compare with the file list in the old app: **every name, and every size**. Counting isn't enough.
 6. In a normal place on the phone, such as `Documents`, make a new empty folder and copy the files into it.
-7. In **Cryptainer 2**, make a new container from that folder. Open it, compare the names and sizes again, look at your
+7. In the **new** app, make a new container from that folder. Open it, compare the names and sizes again, look at your
    files, and run **Check container**.
 8. **Export** the new container and keep the `.ctnr` file somewhere other than this phone.
 
-Only when **every** container has been through all eight steps: uninstall the old app, then delete the unencrypted copies
+Only when **every** container has been through all eight steps: uninstall the old app (**white** icon), then delete the unencrypted copies
 from the phone and the computer.
 
 If your computer doesn't show that folder, stop and [open an issue](https://github.com/forked-online/Cryptainer/issues/new).
