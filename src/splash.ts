@@ -9,10 +9,24 @@ export function reportBackground() {
   ipc.setBackground(color).catch(console.error);
 }
 
-/** Fade out the splash from index.html. The app is already usable below it. */
-export function endSplash() {
+const recheck = () => endSplash();
+// A click or key press skips the animation. Showing the window again makes up for a late timer.
+const events = ['click', 'keydown', 'visibilitychange'];
+
+/**
+ * Fade out the splash from index.html once its animation is over, or `now`. The app is already
+ * usable below it. public/splash.js says when that is, and moves it up when the user skips.
+ */
+export function endSplash(now = false) {
   const splash = covering();
   if (!splash) return;
+  const left = Number(splash.dataset.ends ?? 0) - performance.now();
+  if (left > 0 && !now) {
+    setTimeout(recheck, left);
+    events.forEach((e) => window.addEventListener(e, recheck, true));
+    return;
+  }
+  events.forEach((e) => window.removeEventListener(e, recheck, true));
   splash.removeAttribute('id');
   splash.style.opacity = '0';
   splash.style.pointerEvents = 'none';

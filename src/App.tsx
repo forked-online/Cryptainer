@@ -114,8 +114,8 @@ export default function App() {
   const problem = about?.problem ?? broken;
   const ready = !!problem || containers !== null;
   useEffect(() => {
-    if (ready) endSplash();
-  }, [ready]);
+    if (ready) endSplash(!!problem);
+  }, [ready, problem]);
   if (problem) {
     return (
       <main className="empty">

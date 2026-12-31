@@ -1,5 +1,6 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../App';
 import { demo } from '../demo';
@@ -7,15 +8,28 @@ import { useIpc, type Ipc } from '../ipc';
 import { useSettings } from '../settings';
 import { useApp } from '../store';
 
-const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+const whale = readFileSync('src/assets/splash.html', 'utf8');
+const script = readFileSync('public/splash.js', 'utf8');
+const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8').replace('<!-- whale -->', () => whale), 'text/html');
+const res = 'src-tauri/gen/android/app/src/main/res';
+const LONGEST = 1650; // with the fade, 1.8 s
 const blank = useApp.getState();
 let ipc: Ipc;
 let splash: HTMLElement;
 let painted: string[];
+let animations: { target: Element; keyframes: Keyframe[]; end: number; finish: () => void }[];
+const { matchMedia } = window;
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
   painted = [];
+  animations = [];
+  Element.prototype.animate = function (keyframes, options) {
+    const { delay = 0, duration } = options as KeyframeAnimationOptions;
+    const animation = { target: this, keyframes: keyframes as Keyframe[], end: delay + Number(duration), finish: vi.fn() };
+    animations.push(animation);
+    return animation as unknown as Animation;
+  };
   useApp.setState(blank, true);
   ipc = { ...demo(), setBackground: async (color) => void painted.push(color) };
   useIpc(ipc);
@@ -26,14 +40,22 @@ beforeEach(() => {
   document.body.prepend(splash);
 });
 afterEach(() => {
+  fireEvent.click(document.body); // lets the script drop its listeners
   vi.useRealTimers();
+  window.matchMedia = matchMedia;
   splash.remove();
 });
 
 /** Let promises finish while the clock stands still, so any added wait shows up. */
 const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+/** What the page does as it loads, before the app is there. */
+const play = () => (0, eval)(script);
+const reduceMotion = () => {
+  window.matchMedia = (query) => ({ ...matchMedia(query), matches: query.includes('reduced-motion') });
+};
 
-it('covers loading, then goes the moment the containers are there', async () => {
+it('covers loading, then goes the moment the containers are there if the animation is over', async () => {
+  play();
   let loaded = () => {};
   const { containers } = ipc;
   ipc.containers = async () => {
@@ -45,6 +67,8 @@ it('covers loading, then goes the moment the containers are there', async () => 
   expect(splash).toBeVisible();
   expect(splash.style.opacity).toBe('');
   expect(painted).toEqual([]);
+  vi.advanceTimersByTime(LONGEST);
+  expect(splash.style.opacity).toBe('');
 
   loaded();
   await settle();
@@ -56,6 +80,97 @@ it('covers loading, then goes the moment the containers are there', async () => 
   expect(splash).not.toBeInTheDocument();
 });
 
+it('lets the animation finish, over an app that is ready', async () => {
+  play();
+  render(<App />);
+  await settle();
+  expect(screen.getAllByText('Goa trip')[0]).toBeVisible();
+  vi.advanceTimersByTime(1400);
+  expect(splash.style.opacity).toBe('');
+  expect(painted).toEqual([]); // it recolours the phone's bars
+  vi.advanceTimersByTime(LONGEST - 1400);
+  expect(splash.style.opacity).toBe('0');
+  expect(painted).toEqual(['#faf8ff']);
+  vi.advanceTimersByTime(150);
+  expect(splash).not.toBeInTheDocument();
+});
+
+it.each<[string, () => void]>([
+  ['a tap', () => fireEvent.click(splash)],
+  ['a key', () => fireEvent.keyDown(document.body, { key: 'Enter' })],
+])('goes at once on %s', async (_, skip) => {
+  play();
+  render(<App />);
+  await settle();
+  skip();
+  expect(splash.style.opacity).toBe('0');
+  expect(painted).toEqual(['#faf8ff']);
+  vi.advanceTimersByTime(LONGEST);
+  expect(painted).toHaveLength(1);
+});
+
+it('remembers a tap from before the app was there', async () => {
+  play();
+  fireEvent.click(splash);
+  expect(animations.every((a) => vi.mocked(a.finish).mock.calls.length === 1)).toBe(true);
+  render(<App />);
+  await settle();
+  expect(splash.style.opacity).toBe('0');
+});
+
+it('keeps the skipping key from the app, but not later ones', async () => {
+  play();
+  render(<App />);
+  await settle();
+  const heard = vi.fn();
+  document.body.addEventListener('keydown', heard);
+  expect(fireEvent.keyDown(document.body, { key: 'Enter' })).toBe(false);
+  expect(heard).not.toHaveBeenCalled();
+  expect(fireEvent.keyDown(document.body, { key: 'Enter' })).toBe(true);
+  expect(heard).toHaveBeenCalledOnce();
+  document.body.removeEventListener('keydown', heard);
+});
+
+it('shows the finished picture and doesn’t wait with reduced motion', async () => {
+  reduceMotion();
+  play();
+  expect(animations.length).toBeGreaterThan(0);
+  expect(animations.every((a) => vi.mocked(a.finish).mock.calls.length === 1)).toBe(true);
+  render(<App />);
+  await settle();
+  expect(splash.style.opacity).toBe('0');
+});
+
+it('goes when the window shows again, though its timers stood still', async () => {
+  play();
+  render(<App />);
+  await settle();
+  const timers = vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(splash.style.opacity).toBe('0');
+  timers.mockRestore();
+});
+
+it('doesn’t wait for an animation that never started', async () => {
+  render(<App />);
+  await settle();
+  expect(splash.style.opacity).toBe('0');
+});
+
+it('animates only transform and opacity, and is over in time', () => {
+  play();
+  for (const { target, keyframes, end } of animations) {
+    expect(splash).toContainElement(target as SVGElement);
+    expect(end).toBeLessThanOrEqual(LONGEST);
+    for (const { easing: _, offset: __, ...changed } of keyframes) {
+      expect(['transform', 'opacity']).toEqual(expect.arrayContaining(Object.keys(changed)));
+    }
+  }
+  expect(Number(splash.dataset.ends) - performance.now()).toBeLessThanOrEqual(LONGEST);
+  expect(whale.length).toBeLessThan(40_000);
+  expect(whale).not.toMatch(/<(filter|style|script|image)\b/);
+});
+
 it.each<[string, (ipc: Ipc) => void]>([
   ['the vault can’t be opened', (ipc) => {
     const { start } = ipc;
@@ -64,6 +179,7 @@ it.each<[string, (ipc: Ipc) => void]>([
   ['the app doesn’t answer', (ipc) => (ipc.start = () => Promise.reject(new Error('The disk is broken.')))],
   ['the containers can’t be read', (ipc) => (ipc.containers = () => Promise.reject({ code: 'io', message: 'The disk is broken.' }))],
 ])('gives way to the problem when %s', async (_, breakIt) => {
+  play();
   breakIt(ipc);
   render(<App />);
   await settle();
@@ -88,14 +204,67 @@ it('is silent for screen readers, holds no focus and needs no script or style el
   expect(page.querySelector('style, script:not([src])')).toBeNull();
 });
 
-it('draws the mark where Android’s own splash does', () => {
-  const mark = readFileSync('src/assets/mark.webp');
-  const icon = readFileSync('src-tauri/gen/android/app/src/main/res/drawable-nodpi/ic_mark.png');
-  // The same picture at the same size; the icon only adds a clear margin around it.
-  const width = mark.readUIntLE(24, 3) + 1;
-  const canvas = icon.readUInt32BE(16);
+it.each([
+  ['Mozilla/5.0 (Linux; Android 12; wv) Chrome/100.0', '161.7px'],
+  ['Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/605.1.15', '260px'],
+])('is larger only where no system splash came before: %s', (agent, width) => {
+  const spy = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(agent);
+  play();
+  spy.mockRestore();
+  expect(splash.querySelector('div')?.style.width).toBe(width);
+});
+
+/** The edges of what a PNG with 8-bit RGBA shows, in pixels. */
+function edges(png: Buffer) {
+  const width = png.readUInt32BE(16);
+  expect([...png.subarray(24, 29)]).toEqual([8, 6, 0, 0, 0]);
+  const data: Buffer[] = [];
+  for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
+    if (png.toString('latin1', at + 4, at + 8) === 'IDAT') data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+  }
+  const raw = inflateSync(Buffer.concat(data));
+  const row = width * 4;
+  let above = new Uint8Array(row);
+  const box = { left: width, top: width, right: 0, bottom: 0 };
+  for (let y = 0; y * (row + 1) < raw.length; y++) {
+    const start = y * (row + 1);
+    const line = new Uint8Array(raw.subarray(start + 1, start + 1 + row));
+    for (let i = 0; i < row; i++) {
+      const [a, b, c] = [i < 4 ? 0 : line[i - 4], above[i], i < 4 ? 0 : above[i - 4]];
+      const [pa, pb, pc] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)];
+      const paeth = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      line[i] += [0, a, b, (a + b) >> 1, paeth][raw[start]];
+      if (i % 4 === 3 && line[i] > 127) {
+        const x = (i - 3) / 4;
+        box.left = Math.min(box.left, x);
+        box.right = Math.max(box.right, x + 1);
+        box.top = Math.min(box.top, y);
+        box.bottom = Math.max(box.bottom, y + 1);
+      }
+    }
+    above = line;
+  }
+  return { width, box };
+}
+
+it('starts as the still in Android’s own splash, in the same place', () => {
+  const { width: canvas, box } = edges(readFileSync(`${res}/drawable-nodpi/ic_splash.png`));
   const dp = 288 / canvas; // Android draws the icon 288 dp wide in the middle of the screen
-  const style = page.querySelector('#splash > div')?.getAttribute('style') ?? '';
-  const [drawn] = [...style.matchAll(/-?[\d.]+(?=px)/g)].map(Number);
-  expect(drawn).toBeCloseTo(width * dp, 0);
+  const [width, right, down] = [...(page.querySelector('#splash > div')?.getAttribute('style') ?? '').matchAll(/-?[\d.]+(?=px)/g)].map(Number);
+  const lifted = Number(/data-p="whale"[^>]*translateY\((-[\d.]+)%\)/.exec(whale)?.[1]) / 100;
+  const scale = width / 416;
+  const height = 360 * scale;
+  const x = (at: number) => 144 - width / 2 + right + at * scale;
+  const y = (at: number) => 144 - height / 2 + down + lifted * height + at * scale;
+  // The nose, the tail and the tips of the fins, on the drawing's own coordinates.
+  expect(Math.abs(box.left * dp - x(3))).toBeLessThan(1);
+  expect(Math.abs(box.right * dp - x(412.4))).toBeLessThan(1);
+  expect(Math.abs(box.top * dp - y(89))).toBeLessThan(1);
+  expect(Math.abs(box.bottom * dp - y(355))).toBeLessThan(1);
+  for (const later of ['crate', 'chains', 'anchors', 'shade']) {
+    expect(splash.querySelector<SVGElement>(`[data-p="${later}"]`)?.style.opacity).toBe('0');
+  }
+  for (const file of ['values/themes.xml', 'drawable/splash.xml']) {
+    expect(readFileSync(`${res}/${file}`, 'utf8')).toContain('@drawable/ic_splash');
+  }
 });

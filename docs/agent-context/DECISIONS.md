@@ -2,6 +2,7 @@
 
 Newest first.
 
+- 2026-12-31: The launch animation runs from `public/splash.js`, outside the bundle. SMIL waits for the load event, so for the whole app. If the first frame of `src/assets/splash.html` changes, `ic_splash.png` must be rendered again.
 - 2026-12-31: The Android window changes colour only after the page has drawn (`postVisualStateCallback`), and the system splash is removed without its fade. Otherwise the launch flashes pale.
 - 2026-12-31: The app icon keeps the original whale, on graphite. The owner turned down a redrawn whale. Source: `src-tauri/icons/source/`.
 - 2026-12-31: Android's Back button and screenshot protection live in `MainActivity.kt`. Tauri's `back-button` event and plugins stay tied to the first window of the process.
