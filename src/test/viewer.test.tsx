@@ -112,6 +112,17 @@ it('the drawer lists the files, jumps to one, and Back closes only the drawer', 
   expect(viewed()).toBe('f4');
 });
 
+it('works where scrolling returns a promise, as newer browsers do', async () => {
+  const scroll = vi.fn(() => Promise.resolve());
+  HTMLElement.prototype.scrollIntoView = scroll as unknown as typeof HTMLElement.prototype.scrollIntoView;
+  const user = await look('beach.jpg', false);
+  await user.keyboard('{ArrowRight}{ArrowRight}');
+  expect(viewed()).toBe('f2');
+  expect(preview()).toBeVisible();
+  expect(scroll).toHaveBeenCalled();
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+});
+
 it('locking takes the drawer and its file names away', async () => {
   const user = await look('beach.jpg', true);
   await user.click(screen.getByLabelText('All files'));

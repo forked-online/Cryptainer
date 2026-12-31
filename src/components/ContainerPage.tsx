@@ -77,7 +77,9 @@ export function ContainerPage({ id }: { id: string }) {
 const FileList = forwardRef<HTMLUListElement, { files: FileEntry[]; current: string | null; narrow: boolean; onPick: (id: string) => void }>(
   function FileList({ files, current, narrow, onPick }, ref) {
     const here = useRef<HTMLButtonElement>(null);
-    useEffect(() => here.current?.scrollIntoView?.({ block: 'nearest' }), [current]);
+    useEffect(() => {
+      here.current?.scrollIntoView?.({ block: 'nearest' });
+    }, [current]);
     return (
       <ul ref={ref} className="scroll" aria-label="Files">
         {files.map((f) => (
