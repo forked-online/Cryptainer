@@ -20,6 +20,7 @@ None.
 - **Found on the emulator, in both builds:** after leaving with Back and opening the app again, Back closed the app from every screen and screenshot protection was off. Tauri's plugins keep the first window. Each window now handles both itself.
 - **Found on the emulator:** PDFs stayed blank in web view 124: pdf.js 6.5 needs newer browser functions. It now uses its `legacy` build.
 - **Found on the emulator:** dragging a video's seek bar switched apps, then, once clear of Android's home gesture, swiped to the next file. Web views before 136 don't tell the page about the navigation bar, so `MainActivity` now does. The timeline keeps sideways drags with `touch-action`.
+- **Found by running the Linux package from the draft release:** "Cryptainer couldn't start" replaced the launch animation, then the app opened. Tauri's notification plugin has a refused request at every start on a computer, and the message took any failed promise for a failed start. Now only errors count.
 - **Release build on the emulator:** photo, PDF and video previews; three saved copies byte-identical (232 MB); export; Back and screenshot protection after reopening; the launch animation filmed without a jump or flash.
 - The Android key for 1.0.0 was never found. A new one was made; the owner holds it and must back it up.
 

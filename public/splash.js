@@ -14,7 +14,6 @@
     const root = document.getElementById('root');
     if (!splash.id || (root && root.hasChildNodes())) return;
     removeEventListener('error', failed, true);
-    removeEventListener('unhandledrejection', failed);
     splash.removeAttribute('aria-hidden');
     splash.setAttribute('role', 'alert');
     splash.style.cssText += 'padding: 32px; color: #eef2f4; font: 17px/1.5 system-ui, sans-serif; text-align: center';
@@ -28,9 +27,9 @@
     removeEventListener('keydown', skip, true);
     retry.focus();
   };
-  // Capturing, because a script that can't be fetched reports it only to itself.
+  // Capturing, because a script that can't be fetched reports it only to itself. Not failed promises:
+  // Tauri's plugins have some of their own at every start. src/main.tsx turns the app's into errors.
   addEventListener('error', failed, true);
-  addEventListener('unhandledrejection', failed);
 
   /** @type {Animation[]} */
   const running = [];

@@ -9,10 +9,17 @@ applyTheme();
 keepClearOfBars();
 const root = document.getElementById('root');
 if (!root) throw new Error('The page has no root element.');
-connect().then(() =>
-  createRoot(root).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  ),
-);
+connect()
+  .then(() =>
+    createRoot(root).render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    ),
+  )
+  // As an ordinary error, so public/splash.js says that the app couldn't start.
+  .catch((e) =>
+    setTimeout(() => {
+      throw e;
+    }),
+  );

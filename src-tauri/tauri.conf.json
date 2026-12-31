@@ -27,6 +27,7 @@
     }
   },
   "bundle": {
+    "shortDescription": "Lock your files in a container only you can open",
     "active": true,
     "targets": "all",
     "icon": [

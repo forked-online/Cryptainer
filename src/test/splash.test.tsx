@@ -167,6 +167,13 @@ it('is written for web views too old for the app, or its message would fail as w
   expect(script).not.toMatch(/\?\.[a-z([]|\?\?|\|\|=|&&=/i);
 });
 
+// Tauri's notification plugin asks for a permission the page doesn't have, at every start on a computer.
+it('isn’t alarmed by a refused request that isn’t the app’s own', () => {
+  play();
+  window.dispatchEvent(new Event('unhandledrejection'));
+  expect(splash).not.toHaveTextContent('couldn’t start');
+});
+
 it('leaves errors to the app once it is on screen', () => {
   const root = document.createElement('div');
   root.id = 'root';
