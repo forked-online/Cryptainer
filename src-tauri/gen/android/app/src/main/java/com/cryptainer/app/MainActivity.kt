@@ -30,6 +30,10 @@ class MainActivity : TauriActivity() {
   private var page: WebView? = null
   private var surroundings = 0
 
+  // Read by the page on another thread.
+  @Volatile
+  private var bars = "0 0 0 0"
+
   /** What the page can call, as `CryptainerWindow`. */
   private inner class Page {
     /** Whether Back goes to the page, or closes the app with Android's own animation. */
@@ -60,6 +64,13 @@ class MainActivity : TauriActivity() {
         false
       }
     }
+
+    /**
+     * What the system's bars and the camera cover: top, right, bottom and left, in the page's
+     * pixels. Web views before 136 don't tell the page about the bars themselves.
+     */
+    @JavascriptInterface
+    fun bars(): String = bars
 
     /** The splash is over: show the page's colour behind it, with bar icons that stand out. */
     @JavascriptInterface
@@ -96,6 +107,13 @@ class MainActivity : TauriActivity() {
     ViewCompat.setOnApplyWindowInsetsListener(findViewById<View>(android.R.id.content)) { view, insets ->
       val keyboard = insets.getInsets(Type.ime()).bottom
       view.setPadding(0, 0, 0, keyboard)
+      val covered = insets.getInsets(Type.systemBars() or Type.displayCutout())
+      val density = resources.displayMetrics.density
+      val now = listOf(covered.top, covered.right, if (keyboard == 0) covered.bottom else 0, covered.left).joinToString(" ") { "${it / density}" }
+      if (now != bars) {
+        bars = now
+        page?.evaluateJavascript("dispatchEvent(new Event('android-bars'))", null)
+      }
       if (keyboard == 0) {
         insets
       } else {

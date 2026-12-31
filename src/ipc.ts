@@ -6,7 +6,7 @@ import type { About, AppError, AuditEvent, Chosen, Container, FileEntry, Job, Jo
 declare global {
   interface Window {
     /** Android only: MainActivity.kt */
-    CryptainerWindow?: { handleBack(on: boolean): void; secure(on: boolean): boolean; paint(color: string): void };
+    CryptainerWindow?: { handleBack(on: boolean): void; secure(on: boolean): boolean; paint(color: string): void; bars(): string };
   }
 }
 
@@ -90,6 +90,18 @@ const real: Ipc = {
     });
   },
 };
+
+/** Android only: lay the page out clear of the system's bars, also when they change. */
+export function keepClearOfBars() {
+  const bars = () => {
+    const sizes = window.CryptainerWindow?.bars().split(' ') ?? [];
+    ['top', 'right', 'bottom', 'left'].forEach((side, i) => {
+      if (sizes[i]) document.documentElement.style.setProperty(`--bar-${side}`, `${sizes[i]}px`);
+    });
+  };
+  window.addEventListener('android-bars', bars);
+  bars();
+}
 
 export let ipc: Ipc = real;
 

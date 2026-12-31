@@ -21,6 +21,7 @@ before you remove the old app.
 - Check a container for damage.
 - Search inside your list, activity history, and tags you can change later.
 - A graphite background for the app icon, and a short launch animation: the whale swims, takes a crate and locks it. Tap or press a key to skip it.
+- On Android, nothing you tap sits under the system's own bars, so moving along a video can't switch apps.
 - Looks at home on Linux, Windows, macOS and Android. Works with only a keyboard.
 
 ### Safer

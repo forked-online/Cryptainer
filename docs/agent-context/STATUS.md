@@ -19,6 +19,7 @@ None.
 - **Release review by GPT-6.3 Astra, all findings confirmed.** Fixed with failing tests first: Check could call a container intact after its file list went bad on disk; an old file damaged after it was viewed could be re-saved as good; an unlock under way survived automatic locking; failed imports and copies were announced as done; job results kept showing file names after locking; containers with over 10,000 files from 1.0.0 didn't open.
 - **Found on the emulator, in both builds:** after leaving with Back and opening the app again, Back closed the app from every screen and screenshot protection was off. Tauri's plugins keep the first window. Each window now handles both itself.
 - **Found on the emulator:** PDFs stayed blank in web view 124: pdf.js 6.5 needs newer browser functions. It now uses its `legacy` build.
+- **Found on the emulator:** dragging a video's seek bar switched apps, then, once clear of Android's home gesture, swiped to the next file. Web views before 136 don't tell the page about the navigation bar, so `MainActivity` now does. The timeline keeps sideways drags with `touch-action`.
 - **Release build on the emulator:** photo, PDF and video previews; three saved copies byte-identical (232 MB); export; Back and screenshot protection after reopening; the launch animation filmed without a jump or flash.
 - The Android key for 1.0.0 was never found. A new one was made; the owner holds it and must back it up.
 

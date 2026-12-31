@@ -10,7 +10,7 @@ const AHEAD_LIMIT = 12 * 1024 * 1024;
 
 /**
  * The file being looked at, with its neighbours a swipe away. The browser scrolls and snaps, so it
- * feels native, and players and wide code keep their own sideways gestures.
+ * feels native, and wide code keeps its own sideways scrolling. Players need a line in app.css.
  */
 export function Pager({ id, files, file }: { id: string; files: FileEntry[]; file: FileEntry }) {
   const { view } = useApp();
