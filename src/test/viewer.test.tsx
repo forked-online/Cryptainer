@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from '../App';
@@ -6,17 +6,20 @@ import { demo } from '../demo';
 import { useIpc } from '../ipc';
 import { useApp } from '../store';
 
-const WIDTH = 400;
+const WIDTH = 503.453125; // panes are rarely whole pixels wide
+let width = WIDTH;
 const blank = useApp.getState();
 const { matchMedia } = window;
 
 beforeEach(() => {
   useApp.setState(blank, true);
   useIpc(demo());
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH);
-  HTMLElement.prototype.scrollTo = function (this: HTMLElement, to?: ScrollToOptions | number) {
-    this.scrollLeft = (to as ScrollToOptions).left ?? 0;
-  } as typeof HTMLElement.prototype.scrollTo;
+  width = WIDTH;
+  // What a browser would lay out: slides at their `left`, moved by the scrolling.
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const scroller = this.parentElement?.className === 'pager' ? this.parentElement : null;
+    return new DOMRect(scroller ? (parseFloat(this.style.left) / 100) * width - scroller.scrollLeft : 0, 0, width, 700);
+  });
 });
 afterEach(() => {
   window.matchMedia = matchMedia;
@@ -36,22 +39,41 @@ async function look(name: string, narrow: boolean) {
 const preview = () => screen.getByRole('region', { name: 'Preview' });
 const pager = () => preview().firstElementChild as HTMLElement;
 const viewed = () => useApp.getState().file;
-const swipeTo = (index: number) => {
-  pager().scrollLeft = index * WIDTH;
+/** The slide in the middle of the screen, which must be the one named and saved. */
+const centred = () => [...pager().children].find((c) => Math.abs(c.getBoundingClientRect().left) < 1);
+/** Move the slides under a finger, by a number of files, and wait longer than it takes to settle. */
+const drag = async (by: number) => {
+  pager().scrollLeft += by * width;
   fireEvent.scroll(pager());
+  await act(() => new Promise((r) => setTimeout(r, 200)));
 };
 
 it('swiping shows the next and the previous file, once it comes to rest', async () => {
   await look('harbour at dusk.jpg', true);
-  expect(pager().scrollLeft).toBe(WIDTH);
+  expect(centred()).not.toHaveAttribute('aria-hidden');
   expect(screen.getByText('2 of 6')).toBeVisible();
-  swipeTo(1.6);
-  expect(viewed()).toBe('f1'); // still under the finger
-  swipeTo(2);
-  await waitFor(() => expect(viewed()).toBe('f2'));
+  await drag(0.6);
+  expect(viewed()).toBe('f1'); // held still, still under the finger
+  expect(pager().querySelector('video')).toBeNull();
+  await drag(-0.6);
+  expect(viewed()).toBe('f1');
+  await drag(1);
+  expect(viewed()).toBe('f2');
+  expect(centred()).not.toHaveAttribute('aria-hidden');
   expect(screen.getByText('3 of 6')).toBeVisible();
-  swipeTo(1);
-  await waitFor(() => expect(viewed()).toBe('f1'));
+  await drag(-1);
+  expect(viewed()).toBe('f1');
+});
+
+it('shows the file it names, however many there are', async () => {
+  await look('beach.jpg', true);
+  const many = Array.from({ length: 10_000 }, (_, i) => ({ id: `n${i}`, name: `${i}.jpg`, mime: '', size: 9, token: `data:${i}` }));
+  act(() => useApp.setState((s) => ({ open: { trip: { ...s.open.trip, files: many } }, file: 'n9000' })));
+  expect(centred()?.querySelector('img')).toHaveAttribute('alt', '9000.jpg');
+  await drag(1);
+  expect(viewed()).toBe('n9001');
+  expect(centred()?.querySelector('img')).toHaveAttribute('alt', '9001.jpg');
+  expect(pager().scrollLeft).toBeLessThan(3 * width); // browsers can't scroll millions of pixels
 });
 
 it('keeps only the neighbours, and never opens a video before its turn', async () => {
@@ -60,17 +82,18 @@ it('keeps only the neighbours, and never opens a video before its turn', async (
   expect(pager().querySelectorAll('img')).toHaveLength(2);
   expect(pager().querySelector('video')).toBeNull();
   expect([...pager().children].map((c) => c.getAttribute('aria-hidden'))).toEqual(['true', null, 'true']);
-  swipeTo(2);
-  await waitFor(() => expect(pager().querySelector('video')).not.toBeNull());
+  await drag(1);
+  expect(pager().querySelector('video')).not.toBeNull();
 });
 
 it('turning the phone keeps the file', async () => {
   await look('boat ride.mp4', true);
-  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH * 2);
+  width = WIDTH * 2;
+  fireEvent(window, new Event('resize'));
   fireEvent.scroll(pager());
   await act(() => new Promise((r) => setTimeout(r, 200)));
   expect(viewed()).toBe('f2');
-  expect(pager().scrollLeft).toBe(2 * WIDTH * 2);
+  expect(centred()).not.toHaveAttribute('aria-hidden');
 });
 
 it('the drawer lists the files, jumps to one, and Back closes only the drawer', async () => {
@@ -81,7 +104,8 @@ it('the drawer lists the files, jumps to one, and Back closes only the drawer', 
   await user.click(within(drawer).getByText('chunk.rs'));
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(viewed()).toBe('f4');
-  expect(pager().scrollLeft).toBe(4 * WIDTH);
+  expect(centred()).not.toHaveAttribute('aria-hidden');
+  expect(screen.getByLabelText('All files')).toHaveFocus();
   await user.click(screen.getByLabelText('All files'));
   act(() => void useApp.getState().back());
   expect(screen.queryByRole('dialog')).toBeNull();

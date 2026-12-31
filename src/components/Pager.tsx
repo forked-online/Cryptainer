@@ -15,21 +15,20 @@ const AHEAD_LIMIT = 12 * 1024 * 1024;
 export function Pager({ id, files, file }: { id: string; files: FileEntry[]; file: FileEntry }) {
   const { view } = useApp();
   const at = files.indexOf(file);
+  const near = files.slice(Math.max(0, at - 1), at + 2);
+  const here = near.indexOf(file);
   const box = useRef<HTMLDivElement>(null);
-  const width = useRef(0);
   const rest = useRef<ReturnType<typeof setTimeout>>();
   const centre = useCallback(() => {
     const el = box.current;
-    if (!el) return;
-    width.current = el.clientWidth;
-    const left = at * width.current;
-    if (Math.abs(el.scrollLeft - left) > 1) el.scrollTo({ left, behavior: 'instant' });
-  }, [at]);
+    if (el) el.scrollLeft += offset(el, here);
+  }, [here]);
 
+  // The slides are numbered from the previous file, so they shift whenever the file changes.
   useLayoutEffect(() => {
     clearTimeout(rest.current); // that swipe is over, or something newer replaced it
     centre();
-  }, [centre]);
+  }, [centre, file.id]);
   useEffect(() => {
     window.addEventListener('resize', centre);
     return () => window.removeEventListener('resize', centre);
@@ -40,11 +39,9 @@ export function Pager({ id, files, file }: { id: string; files: FileEntry[]; fil
     clearTimeout(rest.current);
     rest.current = setTimeout(() => {
       const el = box.current;
-      if (!el?.clientWidth) return;
-      // Turning the phone moves the files too, but nobody swiped.
-      if (el.clientWidth !== width.current) return centre();
-      const now = Math.round(el.scrollLeft / el.clientWidth);
-      if (now !== at && files[now]) view(files[now].id);
+      // Only a slide that has snapped into place counts, not one held halfway by a finger.
+      const shown = el ? near.findIndex((_, i) => Math.abs(offset(el, i)) < 2) : -1;
+      if (shown >= 0 && shown !== here) view(near[shown].id);
     }, 90);
   };
 
@@ -65,14 +62,17 @@ export function Pager({ id, files, file }: { id: string; files: FileEntry[]; fil
 
   return (
     <div className="pager" ref={box} onScroll={scrolled}>
-      {files.slice(Math.max(0, at - 1), at + 2).map((f) => (
-        <div key={f.id} style={{ left: `${files.indexOf(f) * 100}%` }} aria-hidden={f !== file || undefined}>
+      {near.map((f, i) => (
+        <div key={f.id} style={{ left: `${i * 100}%` }} aria-hidden={f !== file || undefined}>
           {f === file || (kindOf(f.name) === 'image' && f.size <= AHEAD_LIMIT) ? <Preview id={id} file={f} /> : <Waiting name={f.name} />}
         </div>
       ))}
     </div>
   );
 }
+
+/** How far a slide is from the middle, as laid out: widths are rarely whole pixels. */
+const offset = (box: Element, slide: number) => (box.children[slide]?.getBoundingClientRect().left ?? 0) - box.getBoundingClientRect().left;
 
 function Waiting({ name }: { name: string }) {
   return (

@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ipc } from '../ipc';
 import { fileById, kindOf } from '../lib/files';
 import { bytes, date, tagList } from '../lib/format';
@@ -100,7 +100,8 @@ export function FilesDrawer({ id }: { id: string }) {
   const opened = open[id];
   const ref = useRef<HTMLDialogElement>(null);
   const close = () => useApp.setState({ dialog: null });
-  useEffect(() => {
+  // Before the page changes, or the browser can't give the focus back.
+  useLayoutEffect(() => {
     // Locked meanwhile: don't come back by itself after the next unlock.
     if (!opened) return close();
     const dialog = ref.current;
