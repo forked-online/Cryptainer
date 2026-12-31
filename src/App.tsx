@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ipc } from './ipc';
 import { Activity } from './components/Activity';
-import { ContainerPage } from './components/ContainerPage';
+import { ContainerPage, FilesDrawer } from './components/ContainerPage';
 import { Create } from './components/Create';
 import { Copies, Delete, Edit, Tags } from './components/Dialogs';
 import { Icon } from './components/Icon';
@@ -9,6 +9,7 @@ import { JobDialog } from './components/JobView';
 import { List, Overview } from './components/Lists';
 import { Notice } from './components/Notice';
 import { SettingsPage } from './components/SettingsPage';
+import { endSplash } from './splash';
 import { useApp } from './store';
 
 export function useNarrow(): boolean {
@@ -89,6 +90,8 @@ function Dialogs() {
       return <Delete id={dialog.id} />;
     case 'tags':
       return <Tags id={dialog.id} />;
+    case 'files':
+      return <FilesDrawer id={dialog.id} />;
     case 'job':
       return job && <JobDialog job={job} />;
     default:
@@ -97,7 +100,7 @@ function Dialogs() {
 }
 
 export default function App() {
-  const { about, page, current, dialog } = useApp();
+  const { about, containers, page, current, dialog } = useApp();
   const narrow = useNarrow();
   const over = useDrop();
   const [broken, setBroken] = useState<string | null>(null);
@@ -111,6 +114,10 @@ export default function App() {
   }, []);
 
   const problem = about?.problem ?? broken;
+  const ready = !!problem || containers !== null;
+  useEffect(() => {
+    if (ready) endSplash(!!problem);
+  }, [ready, problem]);
   if (problem) {
     return (
       <main className="empty">

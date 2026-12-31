@@ -253,20 +253,33 @@ fn set_auto_lock(state: State<App>, ms: Option<u64>) {
     state.idle.after_ms.store(ms.unwrap_or(0), SeqCst);
 }
 
-/// Returns whether this system can do it.
+/// Returns whether this system can do it. On Android the page asks `MainActivity.kt` itself.
 #[tauri::command]
 fn hide_from_screenshots(app: AppHandle, on: bool) -> bool {
-    #[cfg(target_os = "android")]
-    return android::secure(&app, on);
     #[cfg(target_os = "windows")]
     return app
         .get_webview_window("main")
         .is_some_and(|w| w.set_content_protected(on).is_ok());
-    #[cfg(not(any(target_os = "android", target_os = "windows")))]
+    #[cfg(not(target_os = "windows"))]
     {
         let _ = (app, on);
         false
     }
+}
+
+/// The colour around the page while resizing. Until the page reports it, that is the splash's.
+/// On Android the page tells `MainActivity.kt` itself.
+#[tauri::command]
+fn set_background(app: AppHandle, color: tauri::window::Color) -> Result<()> {
+    #[cfg(mobile)]
+    let _ = (app, color);
+    #[cfg(desktop)]
+    if let Some(window) = app.get_webview_window("main") {
+        window
+            .set_background_color(Some(color))
+            .map_err(|e| Error::invalid(e.to_string()))?;
+    }
+    Ok(())
 }
 
 fn open_app(app: &AppHandle) -> App {
@@ -362,6 +375,7 @@ pub fn run() {
             touch,
             set_auto_lock,
             hide_from_screenshots,
+            set_background,
         ])
         .build(tauri::generate_context!());
     match app {

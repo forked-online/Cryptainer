@@ -14,19 +14,54 @@ fn stopped(kind: &str) -> &'static str {
     }
 }
 
+/// Items in a finished batch: how many, and how many of them went wrong.
+fn tally(s: &Status) -> (usize, usize) {
+    let list = |name: &str| {
+        s.result
+            .as_ref()
+            .and_then(|r| r[name].as_array())
+            .map_or(&[][..], |a| a)
+    };
+    let copies = list("copies");
+    match s.kind {
+        "copies" => (copies.len(), copies.iter().filter(|c| !c["error"].is_null()).count()),
+        "import" => (list("imported").len() + list("failed").len(), list("failed").len()),
+        "check" => (1, list("damaged").len()),
+        _ => (1, 0),
+    }
+}
+
+/// Something the user must see before they delete anything.
+#[cfg(any(desktop, test))]
+fn needs_attention(s: &Status) -> bool {
+    s.state == State::Failed || tally(s).1 > 0
+}
+
 /// The one line shown outside the window.
 pub fn outcome(s: &Status) -> String {
+    let (all, bad) = tally(s);
+    let good = all.saturating_sub(bad);
     let reason = s
         .error
         .as_ref()
         .and_then(|e| e["message"].as_str())
         .unwrap_or("Something went wrong.");
+    let vague = s
+        .error
+        .as_ref()
+        .is_some_and(|e| e["code"] == "io" || e["code"] == "invalid");
     match (s.state, s.kind) {
         (State::Stopped, kind) => stopped(kind).into(),
+        // It can show on a lock screen, and these reasons can quote a file name.
+        (State::Failed, "edit" | "copies" | "check") if vague => "It didn't finish. Open Cryptainer to see why.".into(),
         (State::Failed, _) => reason.into(),
         (_, "create") => "Locked and checked.".into(),
         (_, "edit") => "Changes saved and checked.".into(),
         (_, "export") => "Exported.".into(),
+        (_, "import") if bad > 0 => format!("{good} of {all} imported. Open Cryptainer to see what failed."),
+        (_, "copies") if bad > 0 => format!("{good} of {all} copies saved. Open Cryptainer to see what failed."),
+        (_, "check") if bad == 1 => "1 damaged file found.".into(),
+        (_, "check") if bad > 0 => format!("{bad} damaged files found."),
         (_, "import") => "Imported.".into(),
         (_, "copies") => "Copies saved.".into(),
         _ => "Checked.".into(),
@@ -67,7 +102,10 @@ mod imp {
                 eprintln!("could not show a notification: {e}");
             }
         }
-        if hidden {
+        if hidden && needs_attention(s) {
+            // A notification is easy to miss, and the details are gone once the app exits.
+            show(app);
+        } else if hidden {
             // The user already closed the window. Give the notification time to leave.
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
@@ -159,6 +197,56 @@ pub use imp::*;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_batch_with_failures_is_never_called_a_success() {
+        let done = |kind, result| {
+            let mut s = Status::sample(kind);
+            (s.state, s.result) = (State::Done, Some(result));
+            (outcome(&s), needs_attention(&s))
+        };
+        let copy = |error: Option<&str>| serde_json::json!({ "name": "a", "error": error });
+        let (good, bad) = (copy(None), copy(Some("disk")));
+        assert_eq!(
+            done("copies", serde_json::json!({ "copies": [good] })),
+            ("Copies saved.".into(), false)
+        );
+        assert_eq!(
+            done("copies", serde_json::json!({ "copies": [good, bad, bad] })),
+            ("1 of 3 copies saved. Open Cryptainer to see what failed.".into(), true)
+        );
+        assert_eq!(
+            done(
+                "import",
+                serde_json::json!({ "imported": [], "failed": [{ "name": "a" }] })
+            ),
+            ("0 of 1 imported. Open Cryptainer to see what failed.".into(), true)
+        );
+        assert_eq!(
+            done("check", serde_json::json!({ "damaged": ["a", "b"] })),
+            ("2 damaged files found.".into(), true)
+        );
+        assert!(!done("check", serde_json::json!({ "damaged": [] })).1);
+        let mut failed = Status::sample("create");
+        failed.state = State::Failed;
+        assert!(needs_attention(&failed));
+    }
+
+    #[test]
+    fn a_notification_never_quotes_a_file_inside_a_container() {
+        let failed = |kind, e: cryptainer_core::Error| {
+            let mut s = Status::sample(kind);
+            (s.state, s.error) = (State::Failed, Some(serde_json::json!(e)));
+            outcome(&s)
+        };
+        let named = || cryptainer_core::Error::invalid("No access to secret.jpg");
+        assert_eq!(failed("edit", named()), "It didn't finish. Open Cryptainer to see why.");
+        assert_eq!(failed("export", named()), "No access to secret.jpg");
+        assert_eq!(
+            failed("edit", cryptainer_core::Error::DiskFull),
+            "There isn't enough free space."
+        );
+    }
 
     #[test]
     fn stopping_part_way_says_what_was_kept() {

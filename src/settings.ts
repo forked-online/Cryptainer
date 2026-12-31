@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { reportBackground } from './splash';
 import { LEVELS } from './types';
 
 export const THEMES = { system: 'Match system', prism: 'Light', cipher: 'Dark', terminal: 'Terminal' } as const;
@@ -44,22 +45,43 @@ export function parse(theme: string | null, saved: string | null): Settings {
   return out;
 }
 
+/** Storage can be blocked. The app must still start, with the safe choices. */
+export function load(): Settings {
+  try {
+    return parse(localStorage.getItem(THEME_KEY), localStorage.getItem(SETTINGS_KEY));
+  } catch (e) {
+    console.error(e);
+    return { ...DEFAULTS };
+  }
+}
+
+/** Whether the system can hide a window from screenshots at all. */
+export const canHide = (platform?: string) => platform === 'android' || platform === 'windows';
+
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
 
 function apply(theme: Theme) {
   const shown = theme === 'system' ? (dark.matches ? 'cipher' : 'prism') : theme;
   document.documentElement.dataset.theme = shown;
   document.documentElement.style.colorScheme = shown === 'prism' ? 'light' : 'dark';
+  reportBackground();
 }
 
-export const useSettings = create<Settings & { set: (change: Partial<Settings>) => void }>((set, get) => ({
-  ...parse(localStorage.getItem(THEME_KEY), localStorage.getItem(SETTINGS_KEY)),
+/** `set` returns whether the choice was also saved for next time. */
+export const useSettings = create<Settings & { set: (change: Partial<Settings>) => boolean }>((set, get) => ({
+  ...load(),
   set: (change) => {
     set(change);
     const { theme, defaultPreset, autoLockTimeout, hideFromScreenshots } = get();
-    localStorage.setItem(THEME_KEY, theme);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultPreset, autoLockTimeout, hideFromScreenshots }));
     apply(theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ defaultPreset, autoLockTimeout, hideFromScreenshots }));
+      return true;
+    } catch (e) {
+      console.error(e);
+      return false;
+    }
   },
 }));
 

@@ -54,7 +54,8 @@ impl From<std::io::Error> for Error {
     fn from(e: std::io::Error) -> Self {
         match e.kind() {
             std::io::ErrorKind::StorageFull | std::io::ErrorKind::QuotaExceeded => Self::DiskFull,
-            _ => Self::Io(e),
+            // One of ours, passed through a reader.
+            _ => e.downcast().unwrap_or_else(Self::Io),
         }
     }
 }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type FormEvent, type ReactNode } from 'react';
 import { Notice } from './Notice';
 
 interface Props {
@@ -18,7 +18,8 @@ interface Props {
 export function Modal({ title, onClose, children, actions, onSubmit, step, pinned }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useEffect(() => {
+  // Closed before it leaves the page, or the browser can't give the focus back.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     // Opening focuses the first thing that can be, which may be the scrolling area.

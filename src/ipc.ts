@@ -1,9 +1,15 @@
-import { onBackButtonPress } from '@tauri-apps/api/app';
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import type { About, AppError, AuditEvent, Chosen, Container, FileEntry, Job, JobSpec, Kdf, Opened } from './types';
 
 /** Everything the interface can ask the app to do. */
+declare global {
+  interface Window {
+    /** Android only: MainActivity.kt */
+    CryptainerWindow?: { handleBack(on: boolean): void; secure(on: boolean): boolean; paint(color: string): void; bars(): string };
+  }
+}
+
 export interface Ipc {
   start(): Promise<About>;
   containers(): Promise<Container[]>;
@@ -26,6 +32,8 @@ export interface Ipc {
   touch(): Promise<void>;
   autoLock(ms: number | null): Promise<void>;
   hideFromScreenshots(on: boolean): Promise<boolean>;
+  /** The page's colour, as #rgb or #rrggbb. */
+  setBackground(color: string): Promise<void>;
   onJob(f: (job: Job) => void): void;
   onLocked(f: () => void): void;
   /** Android only. Resolves to a function that stops listening. */
@@ -54,12 +62,24 @@ const real: Ipc = {
   dismissJob: () => invoke('dismiss_job'),
   touch: () => invoke('touch'),
   autoLock: (ms) => invoke('set_auto_lock', { ms }),
-  hideFromScreenshots: (on) => invoke('hide_from_screenshots', { on }),
+  // On Android the page asks its own window, so requests can't overtake each other.
+  hideFromScreenshots: async (on) => {
+    if (!window.CryptainerWindow) return invoke('hide_from_screenshots', { on });
+    return window.CryptainerWindow.secure(on);
+  },
+  setBackground: async (color) => {
+    if (!window.CryptainerWindow) return invoke('set_background', { color });
+    window.CryptainerWindow.paint(color.length === 4 ? color.replace(/[^#]/g, '$&$&') : color);
+  },
   onJob: (f) => void listen<Job>('job', (e) => f(e.payload)),
   onLocked: (f) => void listen('locked', f),
   onBack: async (f) => {
-    const listener = await onBackButtonPress(f);
-    return () => listener.unregister();
+    window.addEventListener('android-back', f);
+    window.CryptainerWindow?.handleBack(true);
+    return async () => {
+      window.removeEventListener('android-back', f);
+      window.CryptainerWindow?.handleBack(false);
+    };
   },
   onDrop: (over, drop) => {
     void listen('tauri://drag-enter', () => over(true));
@@ -70,6 +90,18 @@ const real: Ipc = {
     });
   },
 };
+
+/** Android only: lay the page out clear of the system's bars, also when they change. */
+export function keepClearOfBars() {
+  const bars = () => {
+    const sizes = window.CryptainerWindow?.bars().split(' ') ?? [];
+    ['top', 'right', 'bottom', 'left'].forEach((side, i) => {
+      if (sizes[i]) document.documentElement.style.setProperty(`--bar-${side}`, `${sizes[i]}px`);
+    });
+  };
+  window.addEventListener('android-bars', bars);
+  bars();
+}
 
 export let ipc: Ipc = real;
 

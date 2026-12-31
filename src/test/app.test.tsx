@@ -121,6 +121,82 @@ it('automatic locking clears everything on screen', async () => {
   expect(screen.getByLabelText('Password')).toBeVisible();
 });
 
+it('an unlock that finishes after everything locked does not show the container', async () => {
+  const opened = ipc.unlock;
+  let finish = () => {};
+  const locked: string[] = [];
+  ipc.lock = async (id) => void locked.push(id);
+  ipc.unlock = async (id, password) => {
+    const result = await opened(id, password);
+    await new Promise<void>((r) => (finish = r));
+    return result;
+  };
+  const user = await open();
+  await user.click(sidebar().getByText('Goa trip'));
+  await user.type(screen.getByLabelText('Password'), 'password{Enter}');
+  await new Promise((r) => setTimeout(r, 600));
+  act(() => lockAll());
+  await act(async () => finish());
+  await waitFor(() => expect(locked).toEqual(['trip']));
+  expect(screen.queryByText('beach.jpg')).toBeNull();
+  expect(screen.getByLabelText('Password')).toBeVisible();
+});
+
+it('a job names files only while its container is open, and keeps its result for later', async () => {
+  const user = await open();
+  await unlock(user);
+  const spec: JobSpec = { kind: 'copies', id: 'trip', files: ['f0', 'f1'], folder: '/out' };
+  const job = { ...running(spec), containerId: 'trip', fileName: 'secret.jpg' };
+  await act(async () => void (await useApp.getState().startJob(spec)));
+  act(() => send(job));
+  expect(screen.getByText('secret.jpg')).toBeVisible();
+  await user.click(screen.getByText('Continue in background'));
+  await act(async () => useApp.getState().lock('trip')); // by hand, not automatically
+  await user.click(sidebar().getByText('Saving copies from Holiday'));
+  expect(document.body).not.toHaveTextContent('secret');
+
+  // It ends while locked. Android's reasons can hold a path.
+  const copy = { file_id: 'f0', name: 'secret.jpg', written_path: null, bytes: 0, error: 'EIO: /Trip/secret.jpg' };
+  const fine = { ...copy, file_id: 'f1', name: 'secret2.jpg', written_path: '/out/secret2.jpg', error: null };
+  act(() => send({ ...job, state: 'done', result: { copies: [copy, fine], folder: '/out' } }));
+  expect(screen.getByText('1 of 2 copies saved')).toBeVisible();
+  expect(document.body).not.toHaveTextContent('secret');
+
+  let dismissed = false;
+  ipc.dismissJob = async () => void (dismissed = true);
+  await user.click(screen.getByText('Unlock to see which'));
+  await user.type(screen.getByLabelText('Password'), 'password{Enter}');
+  await screen.findByText('beach.jpg');
+  expect(dismissed).toBe(false);
+  await user.click(sidebar().getByText('1 of 2 copies saved'));
+  expect(screen.getByText('EIO: /Trip/secret.jpg')).toBeVisible();
+});
+
+it('a job that ends while the window reopens is not shown as still running', async () => {
+  const job = running({ kind: 'export', id: 'trip', to: '/trip.ctnr' });
+  let answer = (_: Job) => {};
+  ipc.job = () => new Promise((r) => (answer = r));
+  await open();
+  act(() => send({ ...job, state: 'done', result: { path: '/trip.ctnr' } }));
+  await act(async () => answer(job)); // asked before it ended, answered after
+  expect(await screen.findByText('Holiday exported')).toBeVisible();
+  expect(screen.queryByText('Stop')).toBeNull();
+});
+
+it('a failed job keeps back a reason that could name a file while locked', async () => {
+  await open();
+  const spec: JobSpec = { kind: 'edit', id: 'trip', password: 'password', remove: [], add: [] };
+  const fail = (code: string, message: string) => {
+    act(() => useApp.setState({ job: null }));
+    act(() => send({ ...running(spec), containerId: 'trip', state: 'failed', error: { code, message } }));
+  };
+  await act(async () => void (await useApp.getState().startJob(spec)));
+  fail('invalid', 'No access to secret.jpg');
+  expect(document.body).not.toHaveTextContent('secret');
+  fail('disk_full', 'There isn’t enough free space.');
+  expect(screen.getByText('There isn’t enough free space.')).toBeVisible();
+});
+
 it('edits: remove, undo, add, and refuses to empty a container', async () => {
   const user = await open();
   await unlock(user);

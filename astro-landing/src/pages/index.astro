@@ -2,46 +2,46 @@
 import "../styles/global.css";
 
 const SITE = "https://cryptainer.forked.online";
-const REPO = "https://github.com/mrvigneshvt/cryptainer";
+const REPO = "https://github.com/forked-online/Cryptainer";
 const PLATFORM = "https://platform.forked.online";
 
 const title = "Cryptainer — Offline Encrypted Container Manager";
 const description =
-  "Cryptainer seals your files into portable, password-locked containers on your own device. AES-256-GCM + Argon2id, 100% offline, zero telemetry. Free, open source, cross-platform — Windows, macOS, Linux, Android & iOS. Built with Rust + Tauri.";
+  "Cryptainer seals your files into portable, password-locked containers on your own device. AES-256-GCM + Argon2id, 100% offline, zero telemetry. Free and open source for Android and Linux. Built with Rust + Tauri.";
 const ogImage = `${SITE}/og.png`; // 1200x630 social card in /public/og.png
 
 const features = [
-  { i: "crypto", t: "Military-grade encryption", d: "AES-256-GCM authenticated encryption with Argon2id memory-hard key derivation. Choose Fast, Standard, High or Paranoid." },
-  { i: "box",    t: "Encrypted containers", d: "Bundle many files into a single sealed container. Names, metadata and structure are encrypted — not just the bytes." },
-  { i: "bolt",   t: "Lazy decryption", d: "Open a container instantly. Each file decrypts on demand the moment you preview it — nothing sits in the clear." },
-  { i: "wipe",   t: "Memory that forgets", d: "Keys are wrapped in Zeroizing<> and wiped the instant a container locks. Decrypted data is zeroized on eviction." },
+  { i: "crypto", t: "Strong, standard encryption", d: "AES-256-GCM authenticated encryption with Argon2id memory-hard key derivation. Choose Fast, Standard, High or Paranoid." },
+  { i: "box",    t: "Encrypted containers", d: "Bundle many files into a single sealed container. File names, types and sizes are encrypted — not just the bytes." },
+  { i: "bolt",   t: "Lazy decryption", d: "Open a container in moments. Previews decrypt what they need, in memory, not the whole container." },
+  { i: "wipe",   t: "Memory that forgets", d: "Lock a container and the app clears its key and the pieces it decrypted, as soon as nothing is using them." },
   { i: "file",   t: "Portable .ctnr format", d: "Export a container to a single .ctnr file. Carry it on a USB stick, import it anywhere. No account, no sync, no server." },
   { i: "offline",t: "100% offline", d: "No cloud. No servers. No telemetry. Zero bytes leave your machine — verify it yourself, the source is open." },
 ];
 
-// Download targets. Live builds point at the GitHub Release `latest/download`
-// alias (stable URLs across versions). For the rest, swap `href` to the asset
+// Download targets, pinned to a version so an old build never sits under new claims.
+// src/test/version.test.ts fails if this isn't the current one. For the rest, swap `href` to the asset
 // URL and set `soon: false` once that platform's build ships.
 const downloads = [
   { os: "Windows", fmt: ".msi installer · x64 / arm64",   i: "windows", href: "#", soon: true },
   { os: "macOS",   fmt: ".dmg · Intel + Apple Silicon",   i: "apple",   href: "#", soon: true },
-  { os: "Linux",   fmt: ".AppImage · runs on any distro", i: "linux",   href: `${REPO}/releases/latest/download/Cryptainer-linux.AppImage`, soon: false },
-  { os: "Android", fmt: ".apk · universal · v0.1.0",       i: "android", href: `${REPO}/releases/latest/download/Cryptainer-android.apk`, soon: false },
+  { os: "Linux",   fmt: ".AppImage · 64-bit Intel or AMD", i: "linux",   href: `${REPO}/releases/download/v2.0.0/Cryptainer-linux.AppImage`, soon: false },
+  { os: "Android", fmt: ".apk · Android 7 or newer, 64-bit",       i: "android", href: `${REPO}/releases/download/v2.0.0/Cryptainer-android.apk`, soon: false },
   { os: "iOS",     fmt: ".ipa · sideload / TestFlight",    i: "apple",   href: "#", soon: true },
 ];
 
 const steps = [
   { t: "Create", d: "Drop in your files and pick a security level. Standard is plenty; Paranoid maxes out Argon2id." },
-  { t: "Encrypt", d: "Set a password. Each file is sealed individually with a fresh nonce. No key ever touches the disk." },
-  { t: "Lock", d: "Close the container — keys vanish from memory. Auto-lock clears it after inactivity, too." },
+  { t: "Encrypt", d: "Set a password. Each file is sealed individually with a fresh nonce. The key is never saved." },
+  { t: "Lock", d: "Lock the container yourself, or let it lock after a while without use." },
   { t: "Carry", d: "Export to .ctnr and take your vault anywhere. Unlock it on any platform with your password." },
 ];
 
 const faqs = [
-  { q: "Is Cryptainer really fully offline?", a: "Yes. There is no cloud, no account, and no network code in the data path. Containers, keys, and metadata never leave your device. Because it is open source, you can audit this for yourself." },
-  { q: "What encryption does it use?", a: "AES-256-GCM authenticated encryption for file contents and metadata, with Argon2id memory-hard key derivation from your password. Integrity is protected by SHA-256 checksums and GCM authentication tags that detect any tampering." },
+  { q: "Is Cryptainer really fully offline?", a: "Yes. There is no cloud and no account, and the app makes no internet connections. Containers leave your device only when you export them. (On Linux, video reaches the player through a private address inside your own computer.) Because it is open source, you can audit this for yourself." },
+  { q: "What encryption does it use?", a: "AES-256-GCM authenticated encryption for file contents and metadata, with Argon2id memory-hard key derivation from your password. GCM authentication tags reveal any change to the contents." },
   { q: "Is it free and open source?", a: "Completely. Cryptainer is FOSS under the MIT license — free to use, inspect, fork and self-build. The full source lives on GitHub." },
-  { q: "Which platforms are supported?", a: "Windows, macOS, Linux, Android and iOS. One Rust + Tauri core runs everywhere, so the .ctnr format and behaviour stay identical across devices." },
+  { q: "Which platforms are supported?", a: "Android and Linux today. Windows and macOS can be built from source and are not hand-tested yet. The same Rust core runs everywhere, so a .ctnr file moves between them." },
   { q: "Where are my files stored?", a: "Locally — encrypted blobs on disk plus a small SQLite metadata database. You can export any container to a single portable .ctnr file and move it yourself." },
   { q: "What happens if I forget my password?", a: "Nothing can recover it. No key is stored anywhere, by design — that is the whole point. Keep a backup of important data and use a strong, memorable password or a hint." },
 ];
@@ -49,7 +49,7 @@ const faqs = [
 // inline SVG icons — stroke/fill = currentColor, sized via CSS
 const ICONS = {
   // Duotone icon set (soft fill + crisp stroke + solid accent details).
-  // Military-grade encryption → shield with a keyhole
+  // Strong, standard encryption → shield with a keyhole
   crypto: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 4.8 5.4v5.4c0 4.3 3.1 7.8 7.2 8.9 4.1-1.1 7.2-4.6 7.2-8.9V5.4L12 2.5Z" fill="currentColor" fill-opacity="0.12"/><circle cx="12" cy="10.5" r="1.9" fill="currentColor" stroke="none"/><path d="M12 12.4v3"/></svg>`,
   // Encrypted containers → a vault / safe with a combination dial
   box: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="currentColor" fill-opacity="0.1"/><circle cx="12" cy="12" r="3.8"/><path d="M12 12V9.2"/><circle cx="12" cy="12" r="0.7" fill="currentColor" stroke="none"/><path d="M6 19.5 4.8 21M18 19.5 19.2 21"/></svg>`,
@@ -78,7 +78,7 @@ const jsonLd = {
       "@type": "SoftwareApplication",
       name: "Cryptainer",
       applicationCategory: "SecurityApplication",
-      operatingSystem: "Windows, macOS, Linux, Android, iOS",
+      operatingSystem: "Linux, Android",
       description,
       url: SITE,
       downloadUrl: REPO,
@@ -191,8 +191,8 @@ const jsonLd = {
             </h1>
             <p class="hero__sub">
               Cryptainer locks your files into portable, password-protected containers
-              <b>on your own device</b>. AES-256-GCM, Argon2id, zero telemetry — the keys
-              surface for seconds and are <b>wiped the instant you lock</b>. Like a whale
+              <b>on your own device</b>. AES-256-GCM, Argon2id, zero telemetry — and the key
+              is <b>never saved anywhere</b>. Like a whale
               carrying its cargo through the deep, your data crosses every attack sealed.
             </p>
             <div class="hero__actions">
@@ -203,7 +203,7 @@ const jsonLd = {
               <li>100% offline</li>
               <li>MIT · open source</li>
               <li>No telemetry</li>
-              <li>5 platforms</li>
+              <li>Android and Linux</li>
             </ul>
           </div>
         </div>
@@ -218,7 +218,7 @@ const jsonLd = {
               <span class="eyebrow">Watch it work</span>
               <h2>Type a filename.<br />See it vanish into ciphertext.</h2>
             </div>
-            <p class="demo__intro">Runs entirely in your browser — a faithful illustration of what Cryptainer does to every file you hand it.</p>
+            <p class="demo__intro">An illustration that runs in your browser. The characters below are made up, not real encryption.</p>
           </div>
 
           <div class="panel encryptor reveal" role="group" aria-label="Interactive encryption demo">
@@ -242,7 +242,7 @@ const jsonLd = {
                   <span class="ok">status <b>SEALED ✓</b></span>
                 </div>
               </div>
-              <p class="encryptor__hint">Cryptainer never stores the key — only this ciphertext, the nonce, and the tag ever touch your disk.</p>
+              <p class="encryptor__hint">Cryptainer never stores the key. What it stores is ciphertext, the nonces and tags, and a few readable details such as the container's name.</p>
             </div>
           </div>
         </div>
@@ -254,7 +254,7 @@ const jsonLd = {
           <div class="features__head reveal">
             <span class="eyebrow">What's inside</span>
             <h2>Encryption you can actually reason about.</h2>
-            <p>No magic, no marketing crypto. Real, audited primitives wired together with memory safety from the ground up in Rust.</p>
+            <p>No magic, no marketing crypto. Standard, well-studied algorithms in memory-safe Rust. The app itself has had no outside audit yet.</p>
           </div>
           <div class="fgrid">
             {features.map((f, idx) => (
@@ -278,19 +278,20 @@ const jsonLd = {
             <div class="stack">
               <div class="stack__row"><div><b>AES-256-GCM</b><span>Authenticated encryption — every file, every nonce fresh</span></div><span class="tag">cipher</span></div>
               <div class="stack__row"><div><b>Argon2id</b><span>Memory-hard KDF — Fast → Paranoid security levels</span></div><span class="tag">kdf</span></div>
-              <div class="stack__row"><div><b>Zeroize</b><span>Keys &amp; plaintext wiped from RAM on lock / eviction</span></div><span class="tag">memory</span></div>
-              <div class="stack__row"><div><b>SHA-256 + GCM tag</b><span>Tamper &amp; corruption detection on every blob</span></div><span class="tag">integrity</span></div>
-              <div class="stack__row"><div><b>Rust + Tauri</b><span>No buffer overflows, no GC pauses, tiny attack surface</span></div><span class="tag">core</span></div>
+              <div class="stack__row"><div><b>Zeroize</b><span>Keys and the core's decrypted buffers cleared after use</span></div><span class="tag">memory</span></div>
+              <div class="stack__row"><div><b>SHA-256 + GCM tag</b><span>Tamper &amp; damage detection on every piece</span></div><span class="tag">integrity</span></div>
+              <div class="stack__row"><div><b>Rust + Tauri</b><span>Memory-safe language, no internet access in the app</span></div><span class="tag">core</span></div>
             </div>
           </div>
 
           <div class="panel threat reveal">
-            <div class="threat__head"><span>threat model</span><span class="ok">/ verified</span></div>
+            <div class="threat__head"><span>threat model</span></div>
             <ul class="threat__list">
-              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> file contents, names &amp; metadata</span></li>
-              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> offline &amp; brute-force attacks on stolen blobs</span></li>
-              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> database theft &amp; blob tampering</span></li>
-              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> container structure &amp; organisation</span></li>
+              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> file contents, names, types &amp; sizes</span></li>
+              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> stolen containers, if the password is strong</span></li>
+              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> changes to the contents going unnoticed</span></li>
+              <li class="yes"><span class="mk">✓</span><span><b>Protected:</b> a copy leaked from a cloud folder or USB stick</span></li>
+              <li class="no"><span class="mk">✕</span><span><b>Not hidden:</b> the container's own name, hint, tags, file count, total size and dates</span></li>
               <li class="no"><span class="mk">✕</span><span><b>Not protected:</b> a keylogger or malware on your host</span></li>
               <li class="no"><span class="mk">✕</span><span><b>Not protected:</b> memory of an <em>already-unlocked</em> container</span></li>
               <li class="no"><span class="mk">✕</span><span><b>Not protected:</b> compelled disclosure of your password</span></li>
@@ -317,7 +318,7 @@ const jsonLd = {
               </a>
             ))}
           </div>
-          <p class="download__note reveal">Need the <a href={`${REPO}/releases/latest`} rel="noopener">.deb or other builds</a>, or want to <a href={`${REPO}#quick-start`} rel="noopener">compile from source</a>?</p>
+          <p class="download__note reveal">Need the <a href={`${REPO}/releases/tag/v2.0.0`} rel="noopener">.deb or other builds</a>, or want to <a href={`${REPO}#build-and-contribute`} rel="noopener">compile from source</a>?</p>
         </div>
       </section>
 
@@ -350,7 +351,7 @@ const jsonLd = {
               <p>Security software you can't inspect is just a promise. Cryptainer is MIT-licensed and fully open — clone it, audit the crypto, build it yourself. Forever free.</p>
               <div class="oss__actions">
                 <a class="btn btn--solid" href={REPO} rel="noopener">{<span class="btn__i" set:html={icon("github")} />}Star on GitHub</a>
-                <a class="btn btn--ghost" href={`${REPO}#quick-start`} rel="noopener">Build from source</a>
+                <a class="btn btn--ghost" href={`${REPO}#build-and-contribute`} rel="noopener">Build from source</a>
               </div>
               <p class="oss__forked">Designed &amp; built by <a href={PLATFORM} rel="noopener">forked.online</a> — shipped on <a href={PLATFORM} rel="noopener">platform.forked.online</a>.</p>
             </div>
@@ -364,7 +365,7 @@ cd cryptainer
 npm install
 npm run <span class="a">tauri dev</span>
 
-<span class="c"># build a signed release</span>
+<span class="c"># build packages</span>
 npm run <span class="a">tauri build</span>
 
 <span class="g">✓</span> 100% offline · <span class="g">✓</span> MIT · <span class="g">✓</span> zero telemetry</code></pre>
@@ -425,7 +426,7 @@ npm run <span class="a">tauri build</span>
             <div class="footer__col">
               <h4>Open source</h4>
               <a href={REPO} rel="noopener">GitHub repo</a>
-              <a href={`${REPO}#quick-start`} rel="noopener">Build guide</a>
+              <a href={`${REPO}#build-and-contribute`} rel="noopener">Build guide</a>
               <a href={`${REPO}/blob/main/LICENSE`} rel="noopener">MIT license</a>
             </div>
             <div class="footer__col">

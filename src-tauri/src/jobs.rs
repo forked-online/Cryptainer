@@ -74,6 +74,13 @@ pub struct Status {
 }
 
 impl Status {
+    #[cfg(test)]
+    pub fn sample(kind: &'static str) -> Self {
+        let jobs = Jobs::default();
+        jobs.claim(kind, "Trip".into(), None).unwrap();
+        jobs.status().unwrap()
+    }
+
     pub fn active(&self) -> bool {
         matches!(self.state, State::Running | State::Stopping)
     }

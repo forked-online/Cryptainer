@@ -1,5 +1,5 @@
 import { count, duration, took } from '../lib/format';
-import { active, useApp } from '../store';
+import { active, shown, useApp } from '../store';
 import { ipc } from '../ipc';
 import type { Job, JobKind } from '../types';
 import { Icon } from './Icon';
@@ -84,7 +84,7 @@ function Outcome({ job }: { job: Job }) {
   const failed = [
     ...(r?.failed ?? []),
     ...(r?.copies ?? []).filter((c) => c.error).map((c) => ({ name: c.name || 'A file', message: c.error ?? '' })),
-    ...(r?.damaged ?? []).map((name) => ({ name, message: 'This file can’t be read any more. Replace it from another copy if you have one.' })),
+    ...(r?.damaged ?? []).map((name) => ({ name: name || 'A file', message: 'This file can’t be read any more. Replace it from another copy if you have one.' })),
   ];
   return (
     <>
@@ -116,8 +116,9 @@ function Outcome({ job }: { job: Job }) {
   );
 }
 
-export function JobDialog({ job }: { job: Job }) {
-  const { closeJob, select, fail } = useApp();
+export function JobDialog({ job: whole }: { job: Job }) {
+  const { closeJob, select, show, fail, open, containers } = useApp();
+  const job = shown(whole, open);
   const step = job.kind === 'create' ? 3 : undefined;
   if (active(job)) {
     return (
@@ -155,6 +156,7 @@ export function JobDialog({ job }: { job: Job }) {
     );
   }
   const good = job.state === 'done' && !job.result?.failed?.length && !job.result?.damaged?.length && !job.result?.copies?.some((c) => c.error);
+  const unlockFirst = !good && job.state !== 'stopped' && job.hidden && containers?.find((c) => c.id === job.containerId)?.id;
   const made = job.kind === 'create' ? job.result?.container : undefined;
   const done = () => {
     if (made) select(made.id);
@@ -168,9 +170,24 @@ export function JobDialog({ job }: { job: Job }) {
       onClose={closeJob}
       onSubmit={done}
       actions={
-        <button className="button primary" autoFocus>
-          Done
-        </button>
+        <>
+          <button className="button primary" autoFocus>
+            Done
+          </button>
+          {unlockFirst && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                // The job stays, one click away, until they are done with it.
+                show(null);
+                select(unlockFirst);
+              }}
+            >
+              Unlock to see which
+            </button>
+          )}
+        </>
       }
     >
       <div className={good ? 'badge' : 'badge warn'}>

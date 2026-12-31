@@ -168,16 +168,6 @@ pub async fn pick_folder(app: &AppHandle) -> Result<Option<String>> {
     Ok(folder.uri)
 }
 
-pub fn secure(app: &AppHandle, on: bool) -> bool {
-    let app = app.clone();
-    std::thread::spawn(move || {
-        if let Err(e) = call_window::<serde_json::Value>(&app, "secure", json!({ "on": on })) {
-            eprintln!("could not change screenshot protection: {e}");
-        }
-    });
-    true
-}
-
 fn left(s: &Status) -> String {
     let Some(seconds) = s.remaining else {
         return "Working…".into();

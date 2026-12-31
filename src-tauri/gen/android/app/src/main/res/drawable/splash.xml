@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/graphite" />
+    <!-- The size Android 12 and later draw it on their own splash -->
+    <item android:drawable="@drawable/ic_splash" android:width="288dp" android:height="288dp" android:gravity="center" />
+</layer-list>

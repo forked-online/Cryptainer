@@ -5,7 +5,7 @@
 | Encryption | AES-256-GCM, 12-byte random nonce and 16-byte tag for every sealed piece |
 | Key | Argon2id (version 0x13) of the password and a random 16-byte salt per container |
 | Randomness | The operating system |
-| Wiping | Keys and decrypted buffers in Rust are cleared when dropped |
+| Wiping | The key and the core's decrypted buffers are cleared when dropped. Copies handed to the page or a player are not |
 
 There is one key per container and no recovery. Nothing on disk or in the export can open it without the password.
 
@@ -59,7 +59,8 @@ Not protected against:
 - malware or another person at an unlocked device;
 - someone who can replace files putting back an **older copy** of a container, which opens normally;
 - memory being written to swap: nothing is pinned in RAM;
-- copies of a file held by the web view while it is on screen;
+- copies of a file held by the web view, or on their way to it. These are freed, not wiped;
+- a job that is still saving copies when a container locks: it keeps the key until it ends;
 - weak passwords. Argon2id makes guessing slow, not impossible.
 
 Deleting a container, or your originals, doesn't erase them from an SSD or phone for certain.

@@ -109,7 +109,8 @@ fn open_uri(_uri: &str, _mode: &str) -> Result<File> {
     ))
 }
 
-/// Where an export is written. A partial file never takes the final name.
+/// Where an export is written. A partial file never takes the final name, except on
+/// Android, whose file providers can't all rename: being killed there can leave one.
 pub struct Output {
     pub file: File,
     target: Target,
@@ -159,6 +160,18 @@ fn create_path(to: &str) -> Result<Output> {
 impl Output {
     /// The save dialog already asked before choosing an existing file.
     pub fn finish(self) -> Result<String> {
+        // Some write errors, such as a full disk, only show up here.
+        if let Err(e) = self.file.sync_all() {
+            // Android's cloud providers hand out pipes, which can't be flushed to a disk.
+            let pipe = matches!(
+                e.kind(),
+                std::io::ErrorKind::InvalidInput | std::io::ErrorKind::Unsupported
+            );
+            if !pipe {
+                self.discard();
+                return Err(e.into());
+            }
+        }
         drop(self.file);
         match self.target {
             Target::Path { part, to } => std::fs::rename(&part, &to)

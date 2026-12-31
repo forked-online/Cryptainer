@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ipc } from '../ipc';
 import { fileById, kindOf } from '../lib/files';
 import { bytes, date, tagList } from '../lib/format';
@@ -8,7 +8,7 @@ import { useNarrow } from '../App';
 import { PasswordField } from './Fields';
 import { Icon } from './Icon';
 import { facts } from './Lists';
-import { Preview } from './Preview';
+import { Pager } from './Pager';
 
 export function ContainerPage({ id }: { id: string }) {
   const { containers, open, file, view, select, lock, show } = useApp();
@@ -23,7 +23,7 @@ export function ContainerPage({ id }: { id: string }) {
     if (listed && document.activeElement === document.body) list.current?.querySelector('button')?.focus({ preventScroll: true });
   }, [listed]);
   if (!container) return null;
-  if (narrow && opened && viewing) return <Viewer id={id} file={viewing} />;
+  if (narrow && opened && viewing) return <Viewer id={id} files={opened.files} file={viewing} />;
   return (
     <>
       <header>
@@ -54,21 +54,11 @@ export function ContainerPage({ id }: { id: string }) {
       </header>
       {opened ? (
         <div className={narrow ? 'files' : 'files split'}>
-          <ul ref={list} className="scroll" aria-label="Files">
-            {opened.files.map((f) => (
-              <li key={f.id}>
-                <button className="file" aria-current={file === f.id} onClick={() => view(f.id)}>
-                  <Icon name={kindOf(f.name)} size={narrow ? 24 : 19} />
-                  <span className="cut grow">{f.name}</span>
-                  <small className="dim">{bytes(f.size)}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <FileList ref={list} files={opened.files} current={file} narrow={narrow} onPick={view} />
           {!narrow &&
             (viewing ? (
               <section aria-label="Preview" className="preview">
-                <Preview id={id} file={viewing} />
+                <Pager id={id} files={opened.files} file={viewing} />
                 <Caption id={id} file={viewing} />
               </section>
             ) : (
@@ -81,6 +71,67 @@ export function ContainerPage({ id }: { id: string }) {
         <Unlock container={container} />
       )}
     </>
+  );
+}
+
+const FileList = forwardRef<HTMLUListElement, { files: FileEntry[]; current: string | null; narrow: boolean; onPick: (id: string) => void }>(
+  function FileList({ files, current, narrow, onPick }, ref) {
+    const here = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+      here.current?.scrollIntoView?.({ block: 'nearest' });
+    }, [current]);
+    return (
+      <ul ref={ref} className="scroll" aria-label="Files">
+        {files.map((f) => (
+          <li key={f.id}>
+            <button ref={current === f.id ? here : undefined} className="file" aria-current={current === f.id} onClick={() => onPick(f.id)}>
+              <Icon name={kindOf(f.name)} size={narrow ? 24 : 19} />
+              <span className="cut grow">{f.name}</span>
+              <small className="dim">{bytes(f.size)}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  },
+);
+
+/** On a phone, every file one tap away from the one on screen. */
+export function FilesDrawer({ id }: { id: string }) {
+  const { containers, open, file, view } = useApp();
+  const opened = open[id];
+  const ref = useRef<HTMLDialogElement>(null);
+  const close = () => useApp.setState({ dialog: null });
+  // Before the page changes, or the browser can't give the focus back.
+  useLayoutEffect(() => {
+    // Locked meanwhile: don't come back by itself after the next unlock.
+    if (!opened) return close();
+    const dialog = ref.current;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    return () => dialog?.close();
+  }, [opened]);
+  if (!opened) return null;
+  const pick = (chosen: string) => {
+    close();
+    view(chosen);
+  };
+  return (
+    <dialog
+      ref={ref}
+      className="drawer"
+      aria-label={containers?.find((c) => c.id === id)?.name}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => e.target === e.currentTarget && close()}
+    >
+      <div>
+        <h2 className="cut">{containers?.find((c) => c.id === id)?.name}</h2>
+        <FileList files={opened.files} current={file} narrow onPick={pick} />
+      </div>
+    </dialog>
   );
 }
 
@@ -98,7 +149,7 @@ function Caption({ id, file }: { id: string; file: FileEntry }) {
   );
 }
 
-function Viewer({ id, file }: { id: string; file: FileEntry }) {
+function Viewer({ id, files, file }: { id: string; files: FileEntry[]; file: FileEntry }) {
   const { view, show } = useApp();
   return (
     <>
@@ -106,14 +157,21 @@ function Viewer({ id, file }: { id: string; file: FileEntry }) {
         <button className="icon-button" onClick={() => view(null)} aria-label="Back to files">
           <Icon name="back" />
         </button>
-        <h1 className="cut small">{file.name}</h1>
-        <span className="grow" />
+        <div className="grow">
+          <h1 className="cut small">{file.name}</h1>
+          <small className="dim">
+            {files.indexOf(file) + 1} of {files.length}
+          </small>
+        </div>
+        <button className="icon-button" onClick={() => show({ type: 'files', id })} aria-label="All files">
+          <Icon name="files" />
+        </button>
         <button className="icon-button" onClick={() => show({ type: 'copies', id, files: [file.id] })} aria-label="Save a copy">
           <Icon name="save" />
         </button>
       </header>
       <section aria-label="Preview" className="preview">
-        <Preview id={id} file={file} />
+        <Pager id={id} files={files} file={file} />
       </section>
     </>
   );

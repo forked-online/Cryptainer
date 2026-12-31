@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { asError, ipc } from './ipc';
-import { useSettings } from './settings';
+import { canHide, useSettings } from './settings';
 import type { About, AppError, Container, Job, JobSpec, Opened, Picked } from './types';
 
 export type Page = 'home' | 'activity' | 'settings';
@@ -11,10 +11,13 @@ export type Dialog =
   | { type: 'copies'; id: string; files: string[] }
   | { type: 'delete'; id: string }
   | { type: 'tags'; id: string }
+  | { type: 'files'; id: string }
   | { type: 'job' };
 
 interface State {
   about: About | null;
+  /** Hiding from screenshots was wanted, but the system refused. */
+  exposed: boolean;
   containers: Container[] | null;
   open: Record<string, Opened>;
   page: Page;
@@ -48,8 +51,34 @@ interface State {
 export type ActiveJob = Job & { state: 'running' | 'stopping' };
 export const active = (job: Job | null): job is ActiveJob => job?.state === 'running' || job?.state === 'stopping';
 
-const interrupted = (kind: string, name: string) => {
-  const partial = 'An unfinished file ending in “.part” may be left where you were saving. You can delete it.';
+/**
+ * A job as it may be shown. File names are part of what a container protects, so they show
+ * only while it's open. Everything that displays a job goes through here.
+ */
+export function shown(job: Job, open: Record<string, Opened>): Job & { hidden: boolean } {
+  const inside = job.kind === 'edit' || job.kind === 'copies' || job.kind === 'check';
+  if (!inside || !job.containerId || open[job.containerId]) return { ...job, hidden: false };
+  // These reasons can quote a path or a system message.
+  const vague = job.error && ['io', 'invalid'].includes(job.error.code);
+  return {
+    ...job,
+    hidden: true,
+    fileName: '',
+    error: vague ? { code: 'hidden', message: 'Something went wrong. Unlock the container to see the details.' } : job.error,
+    result: job.result && {
+      ...job.result,
+      files: undefined,
+      damaged: job.result.damaged?.map(() => ''),
+      copies: job.result.copies?.map((c) => ({ ...c, name: '', written_path: null, error: c.error && 'This copy wasn’t saved.' })),
+    },
+  };
+}
+
+const interrupted = (kind: string, name: string, platform: string) => {
+  const partial =
+    platform === 'android'
+      ? 'The last file it was saving may be incomplete. Delete it, and don’t rely on it.'
+      : 'An unfinished file ending in “.part” may be left where you were saving. You can delete it.';
   const [what, then] = {
     create: [`Locking “${name}”`, 'Your original files are unchanged.'],
     edit: [`Saving changes to “${name}”`, 'The container is as it was before.'],
@@ -59,8 +88,12 @@ const interrupted = (kind: string, name: string) => {
   return `${what} was interrupted. ${then} Start it again when you’re ready.`;
 };
 
+/** Goes up each time everything locks, so an unlock that ends later knows it lost. */
+let locks = 0;
+
 export const useApp = create<State>((set, get) => ({
   about: null,
+  exposed: false,
   containers: null,
   open: {},
   page: 'home',
@@ -76,16 +109,28 @@ export const useApp = create<State>((set, get) => ({
     document.documentElement.dataset.platform = about.platform;
     if (about.problem) return;
     ipc.onJob((job) => get().onJob(job));
-    ipc.onLocked(() => set({ open: {}, file: null }));
+    ipc.onLocked(() => {
+      locks++;
+      set({ open: {}, file: null });
+    });
     const { autoLockTimeout, hideFromScreenshots } = useSettings.getState();
-    await Promise.all([ipc.autoLock(autoLockTimeout), ipc.hideFromScreenshots(hideFromScreenshots), get().refresh()]);
+    const hidden = ipc.hideFromScreenshots(hideFromScreenshots).catch((e) => {
+      console.error(e);
+      return false;
+    });
+    await Promise.all([ipc.autoLock(autoLockTimeout), hidden, get().refresh()]);
+    const exposed = hideFromScreenshots && canHide(about.platform) && !(await hidden);
+    set({ exposed });
+    const news = exposed ? ['Cryptainer is not hidden from screenshots: the system refused.'] : [];
     const last = about.interrupted[0];
-    if (last) {
-      get().say(interrupted(last.kind, last.name), true);
-    }
+    if (last) news.push(interrupted(last.kind, last.name, about.platform));
+    if (news.length) get().say(news.join(' '), true);
     // The window can be reopened while a job runs.
     const job = await ipc.job();
-    if (job) set({ job, dialog: { type: 'job' } });
+    if (job) {
+      get().onJob(job); // it may have ended since we asked
+      set({ dialog: { type: 'job' } });
+    }
   },
 
   refresh: async () => {
@@ -101,10 +146,11 @@ export const useApp = create<State>((set, get) => ({
   clearNotice: () => set({ notice: null }),
 
   unlock: async (id, password) => {
+    const before = locks;
     try {
       const opened = await ipc.unlock(id, password);
-      if (get().current !== id) {
-        // They went elsewhere while it was unlocking. Don't leave it open unseen.
+      if (get().current !== id || locks !== before) {
+        // They went elsewhere, or everything locked meanwhile. Don't leave it open unseen.
         await ipc.lock(id);
         return null;
       }

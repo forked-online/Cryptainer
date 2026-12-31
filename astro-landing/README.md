@@ -1,6 +1,6 @@
 # Cryptainer — Landing Page
 
-Marketing site for [Cryptainer](https://github.com/mrvigneshvt/cryptainer), the
+Marketing site for [Cryptainer](https://github.com/forked-online/Cryptainer), the
 offline encrypted container manager. Built with **Astro** for first-class SEO,
 zero client-side framework hydration, and a static, instantly-cacheable output.
 
@@ -25,12 +25,10 @@ bubbles + plankton. There's also a live, in-browser "encrypt this filename" demo
 All motion respects `prefers-reduced-motion` (the whale parks, attacks/bubbles
 stop). On phones the whale rides low and stays hidden over the hero headline.
 
-### Download links are placeholders
+### Download links
 
-The five platform cards in the **Download** section (`downloads` array in
-`src/pages/index.astro`) ship as placeholders: each `href` is `"#"` with a
-`Soon` badge. Replace each `href` with the platform's release-asset URL and set
-`soon: false` as builds are uploaded.
+The `downloads` array in `src/pages/index.astro` points at one release, such as `releases/download/v2.0.0/…`. A test in the
+main project fails if that isn't the current version. Set `soon: false` once a platform's build ships.
 
 ## Commands
 

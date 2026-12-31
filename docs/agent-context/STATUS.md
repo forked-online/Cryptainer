@@ -1,18 +1,28 @@
 # Status
 
 ## Now
-V2 is built on `feature/v2-core`: new core crate, app layer, interface, Android side, docs, CI.
+V2 is on `main` (PR #45). `chore/open-source-ready` cleans up the docs and prepares the 2.0.0 release for Linux and Android.
 
 ## Next
-1. Get CI green on Windows and macOS. Neither has ever been compiled or run.
-2. Owner tries it on a real phone (debug APK) and on Linux.
-3. Owner decides about the Android signing key: [BLOCKERS.md](BLOCKERS.md).
-4. Release 2.0.0. `v1.0.1` is a separate branch, see the ledger.
+1. Merge the cleanup, tag `v2.0.0`, try the files from the draft release, publish. Steps: [SETUP.md](../SETUP.md#release).
+2. Someone runs the app on Windows and macOS. Until then there are no downloads for them.
+3. An outside review of the encryption.
 
 ## Open questions
-- Android key: find it, or ship under a new app ID?
+None.
 
 ## Ledger
+### 2026-12-31
+- Owner tried the test app on a real phone and reported it fast. No timings or phone model were recorded.
+- CI passed on Linux, Windows, macOS and Android before the merge.
+- **Moving off Android 1.0.0, tested with the released APK on an Android 15 emulator:** Export fails with "No such file or directory" and leaves a 0-byte file. Download works, byte-identical, into the app's private folder, which goes away with the app. The folder can't be changed. Hence [the guide](../MOVING-FROM-1.0-ANDROID.md).
+- **Release review by GPT-6.3 Astra, all findings confirmed.** Fixed with failing tests first: Check could call a container intact after its file list went bad on disk; an old file damaged after it was viewed could be re-saved as good; an unlock under way survived automatic locking; failed imports and copies were announced as done; job results kept showing file names after locking; containers with over 10,000 files from 1.0.0 didn't open.
+- **Found on the emulator, in both builds:** after leaving with Back and opening the app again, Back closed the app from every screen and screenshot protection was off. Tauri's plugins keep the first window. Each window now handles both itself.
+- **Found on the emulator:** PDFs stayed blank in web view 124: pdf.js 6.5 needs newer browser functions. It now uses its `legacy` build.
+- **Found on the emulator:** dragging a video's seek bar switched apps, then, once clear of Android's home gesture, swiped to the next file. Web views before 136 don't tell the page about the navigation bar, so `MainActivity` now does. The timeline keeps sideways drags with `touch-action`.
+- **Release build on the emulator:** photo, PDF and video previews; three saved copies byte-identical (232 MB); export; Back and screenshot protection after reopening; the launch animation filmed without a jump or flash.
+- The Android key for 1.0.0 was never found. A new one was made; the owner holds it and must back it up.
+
 ### 2026-12-28
 **Ran for real, Linux** (debug build, virtual screen; codecs supplied by hand):
 - 14 files, 2.2 GB: locked in 6 s, unlocked in 0.15 s, two videos ready in 0.30 and 0.15 s, app at most 97 MB and page 152 MB.
@@ -28,6 +38,6 @@ V2 is built on `feature/v2-core`: new core crate, app layer, interface, Android 
 
 **Found and fixed while running it:** notification frozen after swiping the app away (Tauri plugin calls need a window; jobs now use `Background.kt` over JNI) · Back closed the app from the second screen · crash on leaving the Android app · keyboard covered the form · password box not focused on step 2, so typing was lost · a killed export blocked later exports to the same name.
 
-**v1.0.1** (`fix/v1.0.1`, from the released tag, not from `main`): import can no longer write outside the vault, copies stay in their folder, no remote fonts, 8-character check up front. 37 tests pass. The packaged app was not run. The owner tags and releases it; Linux can go now, Android needs the key.
+**v1.0.1** (`fix/v1.0.1`, from the released tag, not from `main`): import can no longer write outside the vault, copies stay in their folder, no remote fonts, 8-character check up front. 37 tests pass. The packaged app was not run. Never released: 2.0.0 has the same fixes.
 
 **Core tests:** 20 files of 600 MB (12 GB): peak 72 MB while locking, 29 MB while playing. 60 kills during edits: always a container that opens.

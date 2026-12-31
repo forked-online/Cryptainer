@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ipc } from '../ipc';
-import { AUTO_LOCK, THEMES, useSettings, type Theme } from '../settings';
+import { AUTO_LOCK, canHide, THEMES, useSettings, type Settings, type Theme } from '../settings';
 import { useApp } from '../store';
 import { LEVELS } from '../types';
 import { PageHeader } from './Activity';
@@ -18,16 +18,24 @@ function Row({ label, note, children }: { label: string; note?: string; children
 }
 
 export function SettingsPage() {
-  const { go, about, fail } = useApp();
+  const { go, about, exposed, fail, say } = useApp();
   const settings = useSettings();
   const platform = about?.platform;
-  const canHide = platform === 'android' || platform === 'windows';
+  const change = (choice: Partial<Settings>) => {
+    if (!settings.set(choice)) say('This choice couldn’t be saved. It lasts until you close Cryptainer.', true);
+  };
+  // The switch moves only once the window is protected, or no longer is.
+  const hide = async (on: boolean) => {
+    if (!(await ipc.hideFromScreenshots(on))) return say('Screenshot protection couldn’t be changed.', true);
+    useApp.setState({ exposed: false });
+    change({ hideFromScreenshots: on });
+  };
   return (
     <>
       <PageHeader title="Settings" onBack={() => go('home')} />
       <div className="scroll page">
         <Row label="Theme">
-          <select value={settings.theme} onChange={(e) => settings.set({ theme: e.target.value as Theme })}>
+          <select value={settings.theme} onChange={(e) => change({ theme: e.target.value as Theme })}>
             {Object.entries(THEMES).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
@@ -40,7 +48,7 @@ export function SettingsPage() {
             value={String(settings.autoLockTimeout)}
             onChange={(e) => {
               const ms = e.target.value === 'null' ? null : Number(e.target.value);
-              settings.set({ autoLockTimeout: ms });
+              change({ autoLockTimeout: ms });
               ipc.autoLock(ms).catch(fail);
             }}
           >
@@ -52,7 +60,7 @@ export function SettingsPage() {
           </select>
         </Row>
         <Row label="Protection for new containers" note={LEVELS[settings.defaultPreset].note}>
-          <select value={settings.defaultPreset} onChange={(e) => settings.set({ defaultPreset: Number(e.target.value) })}>
+          <select value={settings.defaultPreset} onChange={(e) => change({ defaultPreset: Number(e.target.value) })}>
             {LEVELS.map((l, i) => (
               <option key={l.name} value={i}>
                 {l.name}
@@ -60,16 +68,13 @@ export function SettingsPage() {
             ))}
           </select>
         </Row>
-        {canHide ? (
+        {canHide(platform) ? (
           <Row label="Hide from screenshots" note="Also hides Cryptainer in the list of recent apps.">
             <input
               type="checkbox"
               role="switch"
-              checked={settings.hideFromScreenshots}
-              onChange={(e) => {
-                settings.set({ hideFromScreenshots: e.target.checked });
-                ipc.hideFromScreenshots(e.target.checked).catch(fail);
-              }}
+              checked={settings.hideFromScreenshots && !exposed}
+              onChange={(e) => void hide(e.target.checked).catch(fail)}
             />
           </Row>
         ) : (

@@ -46,3 +46,24 @@ cargo test --workspace
 - `cargo test -p cryptainer-core --test memory` measures peak memory. `VIDEO_MB=600` makes the files bigger.
 - `cargo test -p cryptainer-core --test crash` kills a process in the middle of edits, again and again.
 - After changing data sent to the page: `UPDATE_CONTRACT=1 cargo test -p cryptainer contract`, then `npx tsc --noEmit`.
+
+## Release
+
+The version lives in `package.json` and in `Cargo.toml` under `[workspace.package]`. Tauri reads the first. A test
+checks that they match, that the download links do too, and that [CHANGELOG.md](../CHANGELOG.md) has an entry.
+
+1. Set the version in both and in the download links of `README.md` and `astro-landing/src/pages/index.astro`. Run `npm install --package-lock-only` and `cargo check`, date the changelog entry, and merge that.
+2. Tag the merged commit and push the tag: `git tag v2.0.0 && git push origin v2.0.0`. A workflow builds the Linux
+   packages on GitHub and puts them in a **draft** release.
+3. Build and sign the Android app on the machine that holds the key:
+   ```bash
+   npm run tauri android build -- --apk --target aarch64 x86_64
+   ```
+   It needs `src-tauri/gen/android/keystore.properties` with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
+   Git ignores that file. Check the result with `apksigner verify --print-certs`.
+4. Add it to the draft as `Cryptainer-android.apk`, and its checksum to `SHA256SUMS`. The names must stay the same: the
+   README and website link to them.
+5. Try the files from the draft, then publish it.
+
+**Back up the Android key and its password.** Without them nobody can ever update the installed app. That already
+happened once: 1.0.0's key was lost, so 2.0.0 had to become a new app.
