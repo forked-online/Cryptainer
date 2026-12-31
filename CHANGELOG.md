@@ -2,6 +2,13 @@
 
 All notable changes to Cryptainer are documented here.
 
+## 2.0.1 (2026-12-31)
+
+**Android:** the app is now called Cryptainer, not "Cryptainer 2". It updates 2.0.0 and keeps your containers.
+If you still have the 1.0 app, tell them apart by the icon: the old one is white, the new one dark grey.
+
+Nothing else changed.
+
 ## 2.0.0 (2026-12-31)
 
 Rebuilt from the ground up. Containers from every earlier version still open.

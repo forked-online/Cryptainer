@@ -109,7 +109,7 @@ export function demo(): Ipc {
   return {
     start: async () => {
       const platform = new URLSearchParams(location.search).get('os') ?? (/Android/.test(navigator.userAgent) ? 'android' : 'linux');
-      return { platform, version: '2.0.0 demo', mediaBase: '', problem: null, interrupted: [] };
+      return { platform, version: '2.0.1 demo', mediaBase: '', problem: null, interrupted: [] };
     },
     containers: async () => containers.map((c) => ({ ...c })),
     events: async () => [...events],

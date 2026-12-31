@@ -1,5 +1,0 @@
-<!-- "2" keeps it apart from the old 1.0.0 app, so nobody removes the wrong one. -->
-<resources>
-    <string name="app_name">Cryptainer 2</string>
-    <string name="main_activity_title">Cryptainer 2</string>
-</resources>
