@@ -15,6 +15,8 @@ export type Dialog =
 
 interface State {
   about: About | null;
+  /** Hiding from screenshots was wanted, but the system refused. */
+  exposed: boolean;
   containers: Container[] | null;
   open: Record<string, Opened>;
   page: Page;
@@ -90,6 +92,7 @@ let locks = 0;
 
 export const useApp = create<State>((set, get) => ({
   about: null,
+  exposed: false,
   containers: null,
   open: {},
   page: 'home',
@@ -115,13 +118,12 @@ export const useApp = create<State>((set, get) => ({
       return false;
     });
     await Promise.all([ipc.autoLock(autoLockTimeout), hidden, get().refresh()]);
-    if (hideFromScreenshots && canHide(about.platform) && !(await hidden)) {
-      get().say('Cryptainer is not hidden from screenshots: the system refused.', true);
-    }
+    const exposed = hideFromScreenshots && canHide(about.platform) && !(await hidden);
+    set({ exposed });
+    const news = exposed ? ['Cryptainer is not hidden from screenshots: the system refused.'] : [];
     const last = about.interrupted[0];
-    if (last) {
-      get().say(interrupted(last.kind, last.name, about.platform), true);
-    }
+    if (last) news.push(interrupted(last.kind, last.name, about.platform));
+    if (news.length) get().say(news.join(' '), true);
     // The window can be reopened while a job runs.
     const job = await ipc.job();
     if (job) {

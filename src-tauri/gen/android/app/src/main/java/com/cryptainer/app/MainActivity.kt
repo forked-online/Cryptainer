@@ -17,8 +17,8 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.FutureTask
-import java.util.concurrent.TimeUnit
 
 class MainActivity : TauriActivity() {
   // Tauri's own `back-button` event only works in the first window of the process.
@@ -38,24 +38,25 @@ class MainActivity : TauriActivity() {
 
     /**
      * Hide this window, and any opened later, from screenshots and the recent apps list.
-     * Answers once it is done, and with false if it isn't. The page's calls never arrive on
-     * the UI thread, so waiting for that thread is safe.
+     * Answers what really happened. There is no time limit: giving up on a change that then
+     * happens anyway would leave the page showing the wrong thing. The page's calls never
+     * arrive on the UI thread, so waiting for that thread is safe.
      */
     @JavascriptInterface
     fun secure(on: Boolean): Boolean {
       val change = FutureTask {
         // A window on its way out has no say over the one that replaced it.
         if (current !== this@MainActivity) return@FutureTask false
-        secure = on
-        protect()
-        (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) == on
+        protect(on)
+        val done = (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) == on
+        if (done) secure = on
+        done
       }
       runOnUiThread(change)
       return try {
-        change.get(3, TimeUnit.SECONDS)
-      } catch (e: Exception) {
+        change.get()
+      } catch (e: ExecutionException) {
         Log.e("Cryptainer", "could not change screenshot protection", e)
-        change.cancel(false)
         false
       }
     }
@@ -87,7 +88,7 @@ class MainActivity : TauriActivity() {
     enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
     // Android's splash fades its picture before it goes; the same one is already behind it.
     if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
-    protect()
+    protect(secure)
     super.onCreate(savedInstanceState)
     onBackPressedDispatcher.addCallback(this, back)
     // Shrink the page above the keyboard, or it covers the fields and buttons. Some
@@ -128,9 +129,9 @@ class MainActivity : TauriActivity() {
     )
   }
 
-  private fun protect() {
+  private fun protect(on: Boolean) {
     val flag = WindowManager.LayoutParams.FLAG_SECURE
-    if (secure) window.addFlags(flag) else window.clearFlags(flag)
+    if (on) window.addFlags(flag) else window.clearFlags(flag)
   }
 
   companion object {

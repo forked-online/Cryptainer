@@ -18,7 +18,7 @@ function Row({ label, note, children }: { label: string; note?: string; children
 }
 
 export function SettingsPage() {
-  const { go, about, fail, say } = useApp();
+  const { go, about, exposed, fail, say } = useApp();
   const settings = useSettings();
   const platform = about?.platform;
   const change = (choice: Partial<Settings>) => {
@@ -26,8 +26,9 @@ export function SettingsPage() {
   };
   // The switch moves only once the window is protected, or no longer is.
   const hide = async (on: boolean) => {
-    if (await ipc.hideFromScreenshots(on)) change({ hideFromScreenshots: on });
-    else say('Screenshot protection couldn’t be changed.', true);
+    if (!(await ipc.hideFromScreenshots(on))) return say('Screenshot protection couldn’t be changed.', true);
+    useApp.setState({ exposed: false });
+    change({ hideFromScreenshots: on });
   };
   return (
     <>
@@ -72,7 +73,7 @@ export function SettingsPage() {
             <input
               type="checkbox"
               role="switch"
-              checked={settings.hideFromScreenshots}
+              checked={settings.hideFromScreenshots && !exposed}
               onChange={(e) => void hide(e.target.checked).catch(fail)}
             />
           </Row>

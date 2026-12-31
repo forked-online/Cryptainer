@@ -68,6 +68,24 @@ it.each<[string, boolean, () => Promise<boolean>, boolean]>([
   else expect(screen.queryByRole('alert')).toBeNull();
 });
 
+it('a refusal at the start stays visible: beside other news, and in Settings', async () => {
+  useSettings.setState({ hideFromScreenshots: true });
+  ipc.hideFromScreenshots = async () => false;
+  const { start } = ipc;
+  ipc.start = async () => ({ ...(await start()), interrupted: [{ kind: 'edit', name: 'Papers' }] as never });
+  const user = userEvent.setup();
+  render(<App />);
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent('not hidden from screenshots');
+  expect(alert).toHaveTextContent('Papers');
+  await user.click((await screen.findAllByRole('button', { name: 'Settings' }))[0]);
+  expect(screen.getByRole('switch')).not.toBeChecked();
+  expect(useSettings.getState().hideFromScreenshots).toBe(true); // tried again next time
+  ipc.hideFromScreenshots = async () => true;
+  await user.click(screen.getByRole('switch'));
+  await waitFor(() => expect(screen.getByRole('switch')).toBeChecked());
+});
+
 it('starts with the defaults when storage is blocked', () => {
   vi.spyOn(Object.getPrototypeOf(localStorage) === Object.prototype ? localStorage : Storage.prototype, 'getItem').mockImplementation(() => {
     throw new DOMException('denied', 'SecurityError');
