@@ -6,7 +6,7 @@ import type { About, AppError, AuditEvent, Chosen, Container, FileEntry, Job, Jo
 declare global {
   interface Window {
     /** Android only: MainActivity.kt */
-    CryptainerWindow?: { handleBack(on: boolean): void; secure(on: boolean): void; paint(color: string): void };
+    CryptainerWindow?: { handleBack(on: boolean): void; secure(on: boolean): boolean; paint(color: string): void };
   }
 }
 
@@ -65,8 +65,7 @@ const real: Ipc = {
   // On Android the page asks its own window, so requests can't overtake each other.
   hideFromScreenshots: async (on) => {
     if (!window.CryptainerWindow) return invoke('hide_from_screenshots', { on });
-    window.CryptainerWindow.secure(on);
-    return true;
+    return window.CryptainerWindow.secure(on);
   },
   setBackground: async (color) => {
     if (!window.CryptainerWindow) return invoke('set_background', { color });

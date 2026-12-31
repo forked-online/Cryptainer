@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
@@ -16,6 +17,8 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
 
 class MainActivity : TauriActivity() {
   // Tauri's own `back-button` event only works in the first window of the process.
@@ -33,11 +36,28 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun handleBack(on: Boolean) = runOnUiThread { back.isEnabled = on }
 
-    /** Hide this window, and any opened later, from screenshots and the recent apps list. */
+    /**
+     * Hide this window, and any opened later, from screenshots and the recent apps list.
+     * Answers once it is done, and with false if it isn't. The page's calls never arrive on
+     * the UI thread, so waiting for that thread is safe.
+     */
     @JavascriptInterface
-    fun secure(on: Boolean) {
-      secure = on
-      runOnUiThread { protect() }
+    fun secure(on: Boolean): Boolean {
+      val change = FutureTask {
+        // A window on its way out has no say over the one that replaced it.
+        if (current !== this@MainActivity) return@FutureTask false
+        secure = on
+        protect()
+        (window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0) == on
+      }
+      runOnUiThread(change)
+      return try {
+        change.get(3, TimeUnit.SECONDS)
+      } catch (e: Exception) {
+        Log.e("Cryptainer", "could not change screenshot protection", e)
+        change.cancel(false)
+        false
+      }
     }
 
     /** The splash is over: show the page's colour behind it, with bar icons that stand out. */

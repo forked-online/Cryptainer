@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { asError, ipc } from './ipc';
-import { useSettings } from './settings';
+import { canHide, useSettings } from './settings';
 import type { About, AppError, Container, Job, JobSpec, Opened, Picked } from './types';
 
 export type Page = 'home' | 'activity' | 'settings';
@@ -110,7 +110,14 @@ export const useApp = create<State>((set, get) => ({
       set({ open: {}, file: null });
     });
     const { autoLockTimeout, hideFromScreenshots } = useSettings.getState();
-    await Promise.all([ipc.autoLock(autoLockTimeout), ipc.hideFromScreenshots(hideFromScreenshots), get().refresh()]);
+    const hidden = ipc.hideFromScreenshots(hideFromScreenshots).catch((e) => {
+      console.error(e);
+      return false;
+    });
+    await Promise.all([ipc.autoLock(autoLockTimeout), hidden, get().refresh()]);
+    if (hideFromScreenshots && canHide(about.platform) && !(await hidden)) {
+      get().say('Cryptainer is not hidden from screenshots: the system refused.', true);
+    }
     const last = about.interrupted[0];
     if (last) {
       get().say(interrupted(last.kind, last.name, about.platform), true);

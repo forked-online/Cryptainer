@@ -55,6 +55,19 @@ it.each<[string, () => Promise<boolean>]>([
   expect(screen.getByRole('switch')).toBeChecked();
 });
 
+it.each<[string, boolean, () => Promise<boolean>, boolean]>([
+  ['warns when protection is refused', true, async () => false, true],
+  ['still opens and warns when protection fails', true, () => Promise.reject({ code: 'io', message: 'No window.' }), true],
+  ['says nothing when protection is off anyway', false, async () => false, false],
+])('at the start: %s', async (_, wanted, answer, warned) => {
+  useSettings.setState({ hideFromScreenshots: wanted });
+  ipc.hideFromScreenshots = answer;
+  render(<App />);
+  expect((await screen.findAllByText('Goa trip'))[0]).toBeVisible();
+  if (warned) expect(await screen.findByRole('alert')).toHaveTextContent('not hidden from screenshots');
+  else expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('starts with the defaults when storage is blocked', () => {
   vi.spyOn(Object.getPrototypeOf(localStorage) === Object.prototype ? localStorage : Storage.prototype, 'getItem').mockImplementation(() => {
     throw new DOMException('denied', 'SecurityError');

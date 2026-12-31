@@ -55,6 +55,9 @@ export function load(): Settings {
   }
 }
 
+/** Whether the system can hide a window from screenshots at all. */
+export const canHide = (platform?: string) => platform === 'android' || platform === 'windows';
+
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
 
 function apply(theme: Theme) {

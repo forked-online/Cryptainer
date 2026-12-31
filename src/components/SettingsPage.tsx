@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ipc } from '../ipc';
-import { AUTO_LOCK, THEMES, useSettings, type Settings, type Theme } from '../settings';
+import { AUTO_LOCK, canHide, THEMES, useSettings, type Settings, type Theme } from '../settings';
 import { useApp } from '../store';
 import { LEVELS } from '../types';
 import { PageHeader } from './Activity';
@@ -21,7 +21,6 @@ export function SettingsPage() {
   const { go, about, fail, say } = useApp();
   const settings = useSettings();
   const platform = about?.platform;
-  const canHide = platform === 'android' || platform === 'windows';
   const change = (choice: Partial<Settings>) => {
     if (!settings.set(choice)) say('This choice couldn’t be saved. It lasts until you close Cryptainer.', true);
   };
@@ -68,7 +67,7 @@ export function SettingsPage() {
             ))}
           </select>
         </Row>
-        {canHide ? (
+        {canHide(platform) ? (
           <Row label="Hide from screenshots" note="Also hides Cryptainer in the list of recent apps.">
             <input
               type="checkbox"
