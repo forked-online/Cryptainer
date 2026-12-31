@@ -8,6 +8,21 @@
   const box = splash.querySelector('div');
   if (box && !navigator.userAgent.includes('Android')) box.style.width = '260px';
 
+  // Without this, a web view too old for the app would show the whale forever.
+  const failed = () => {
+    if (!splash.id || document.getElementById('root')?.hasChildNodes()) return;
+    removeEventListener('error', failed, true);
+    removeEventListener('unhandledrejection', failed);
+    splash.removeAttribute('aria-hidden');
+    splash.setAttribute('role', 'alert');
+    splash.style.cssText += 'padding: 32px; color: #eef2f4; font: 17px/1.5 system-ui, sans-serif; text-align: center';
+    splash.textContent = 'Cryptainer couldn’t start. Tap to try again. On Android, updating “Android System WebView” may help. Your containers are untouched.';
+    splash.addEventListener('click', () => location.reload());
+  };
+  // Capturing, because a script that can't be fetched reports it only to itself.
+  addEventListener('error', failed, true);
+  addEventListener('unhandledrejection', failed);
+
   /** @type {Animation[]} */
   const running = [];
 
@@ -98,6 +113,8 @@
     removeEventListener('keydown', skip, true);
     if (!splash.id) return;
     finish();
+    // A dialog, such as a job still running, is above the splash and can be used already.
+    if (document.querySelector('dialog[open]')) return;
     if (!(event instanceof KeyboardEvent) || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
     event.stopPropagation();

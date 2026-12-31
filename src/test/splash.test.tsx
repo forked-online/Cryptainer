@@ -131,6 +131,40 @@ it('keeps the skipping key from the app, but not later ones', async () => {
   document.body.removeEventListener('keydown', heard);
 });
 
+it('leaves the skipping key to a dialog that is already open', async () => {
+  play();
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = '<button>Stop</button>';
+  document.body.append(dialog);
+  dialog.showModal();
+  expect(fireEvent.keyDown(dialog.querySelector('button') ?? dialog, { key: 'Enter' })).toBe(true);
+  expect(splash.dataset.ends).toBe('0');
+  dialog.remove();
+});
+
+it('says so when the app itself can’t load, instead of staying up forever', () => {
+  const root = document.createElement('div');
+  root.id = 'root';
+  document.body.append(root);
+  play();
+  window.dispatchEvent(new ErrorEvent('error', { message: 'Unexpected token' }));
+  expect(splash).toHaveTextContent('couldn’t start');
+  expect(splash).toHaveAttribute('role', 'alert');
+  expect(splash).not.toHaveAttribute('aria-hidden');
+  root.remove();
+});
+
+it('leaves errors to the app once it is on screen', () => {
+  const root = document.createElement('div');
+  root.id = 'root';
+  root.innerHTML = '<main></main>';
+  document.body.append(root);
+  play();
+  window.dispatchEvent(new ErrorEvent('error', { message: 'later' }));
+  expect(splash).not.toHaveTextContent('couldn’t start');
+  root.remove();
+});
+
 it('shows the finished picture and doesn’t wait with reduced motion', async () => {
   reduceMotion();
   play();

@@ -17,6 +17,8 @@
 - Locking wipes the key once nothing uses it. A job saving copies keeps it until it ends. Data already handed to the web view is freed, not wiped.
 - No highlighting for Java, C#, Ruby, PHP, Scala, R, shell and Sass: shown as plain text with line numbers.
 - Web addresses on the About page are text to copy, not links: the app opens nothing online.
+- The launch animation crashes the Android emulator itself under `-gpu swiftshader_indirect` (twice, same address in qemu). It runs with `-gpu host`. Not seen on real graphics hardware.
+- Android 7 to 11 and three-button navigation were not tried with the launch animation.
 - An older copy of a container put back by someone else opens normally.
 
 ## Shortcuts in code (`ponytail:`)
