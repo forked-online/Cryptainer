@@ -12,12 +12,12 @@ const whale = readFileSync('src/assets/splash.html', 'utf8');
 const script = readFileSync('public/splash.js', 'utf8');
 const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8').replace('<!-- whale -->', () => whale), 'text/html');
 const res = 'src-tauri/gen/android/app/src/main/res';
-const LONGEST = 1650; // with the fade, 1.8 s
+const LONGEST = 2750; // with the fade, 2.9 s
 const blank = useApp.getState();
 let ipc: Ipc;
 let splash: HTMLElement;
 let painted: string[];
-let animations: { target: Element; keyframes: Keyframe[]; end: number; finish: () => void }[];
+let animations: { target: Element; keyframes: Keyframe[]; start: number; end: number; finish: () => void }[];
 const { matchMedia } = window;
 
 beforeEach(() => {
@@ -26,7 +26,7 @@ beforeEach(() => {
   animations = [];
   Element.prototype.animate = function (keyframes, options) {
     const { delay = 0, duration } = options as KeyframeAnimationOptions;
-    const animation = { target: this, keyframes: keyframes as Keyframe[], end: delay + Number(duration), finish: vi.fn() };
+    const animation = { target: this, keyframes: keyframes as Keyframe[], start: delay, end: delay + Number(duration), finish: vi.fn() };
     animations.push(animation);
     return animation as unknown as Animation;
   };
@@ -85,10 +85,10 @@ it('lets the animation finish, over an app that is ready', async () => {
   render(<App />);
   await settle();
   expect(screen.getAllByText('Goa trip')[0]).toBeVisible();
-  vi.advanceTimersByTime(1400);
+  vi.advanceTimersByTime(2600);
   expect(splash.style.opacity).toBe('');
   expect(painted).toEqual([]); // it recolours the phone's bars
-  vi.advanceTimersByTime(LONGEST - 1400);
+  vi.advanceTimersByTime(LONGEST - 2600);
   expect(splash.style.opacity).toBe('0');
   expect(painted).toEqual(['#faf8ff']);
   vi.advanceTimersByTime(150);
@@ -216,6 +216,27 @@ it('animates only transform and opacity, and is over in time', () => {
   expect(Number(splash.dataset.ends) - performance.now()).toBeLessThanOrEqual(LONGEST);
   expect(whale.length).toBeLessThan(40_000);
   expect(whale).not.toMatch(/<(filter|style|script|image)\b/);
+});
+
+it('swims from a standstill, then meets the crate, and comes to rest as the icon', () => {
+  play();
+  const of = (part: string) => {
+    const found = animations.filter((a) => a.target.getAttribute('data-p') === part);
+    expect(found, part).not.toHaveLength(0);
+    return found;
+  };
+  const neutral = (transform: unknown) => String(transform).replace(/-?[\d.]+/g, (n) => String(Number(n)));
+  for (const part of ['tail', 'tail2', 'tail3', 'flukes', 'fin', 'farfin']) {
+    const [{ start, keyframes }] = of(part);
+    expect(start).toBe(0);
+    expect(neutral(keyframes[0].transform)).toBe('rotate(0deg)');
+    expect(new Set(keyframes.map((k) => k.transform)).size).toBeGreaterThan(10);
+    expect(keyframes[keyframes.length - 1].transform).toBe('none');
+  }
+  const [{ keyframes }] = of('whale');
+  expect(neutral(keyframes[0].transform)).toBe('translate(0%, -8.3%) rotate(0deg)');
+  expect(keyframes[keyframes.length - 1].transform).toBe('none');
+  expect(Math.min(...of('crate').map((a) => a.start))).toBeGreaterThanOrEqual(700);
 });
 
 it.each<[string, (ipc: Ipc) => void]>([

@@ -20,7 +20,7 @@ before you remove the old app.
 - Large videos and audio play and skip without filling memory. A file locked by 1.0 is read through once first.
 - Check a container for damage.
 - Search inside your list, activity history, and tags you can change later.
-- A graphite background for the app icon, and a short launch animation: the whale takes a crate and locks it. Tap or press a key to skip it.
+- A graphite background for the app icon, and a short launch animation: the whale swims, takes a crate and locks it. Tap or press a key to skip it.
 - Looks at home on Linux, Windows, macOS and Android. Works with only a keyboard.
 
 ### Safer

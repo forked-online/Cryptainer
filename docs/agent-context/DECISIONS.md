@@ -3,7 +3,7 @@
 Newest first.
 
 - 2026-12-31: Swiping between files is the browser's own scroll snapping (`Pager.tsx`), not touch code, so players and wide code keep their gestures. Only the nearest files exist, and only pictures up to 12 MB load ahead.
-- 2026-12-31: The launch animation runs from `public/splash.js`, outside the bundle. SMIL waits for the load event, so for the whole app. If the first frame of `src/assets/splash.html` changes, `ic_splash.png` must be rendered again.
+- 2026-12-31: The launch animation runs from `public/splash.js`, outside the bundle. SMIL waits for the load event, so for the whole app. Each part that swims is an HTML layer, not an SVG group, so it moves smoothly while the app loads. If the first frame of `src/assets/splash.html` changes, `ic_splash.png` must be rendered again.
 - 2026-12-31: The Android window changes colour only after the page has drawn (`postVisualStateCallback`), and the system splash is removed without its fade. Otherwise the launch flashes pale.
 - 2026-12-31: The app icon keeps the original whale, on graphite. The owner turned down a redrawn whale. Source: `src-tauri/icons/source/`.
 - 2026-12-31: Android's Back button and screenshot protection live in `MainActivity.kt`. Tauri's `back-button` event and plugins stay tied to the first window of the process.
