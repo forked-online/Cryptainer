@@ -11,6 +11,7 @@ export type Dialog =
   | { type: 'copies'; id: string; files: string[] }
   | { type: 'delete'; id: string }
   | { type: 'tags'; id: string }
+  | { type: 'files'; id: string }
   | { type: 'job' };
 
 interface State {

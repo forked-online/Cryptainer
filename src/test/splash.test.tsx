@@ -154,6 +154,19 @@ it('says so when the app itself can’t load, instead of staying up forever', ()
   root.remove();
 });
 
+it('offers a retry that the keyboard reaches, also right after a skip key', () => {
+  play();
+  window.dispatchEvent(new ErrorEvent('error', { message: 'Unexpected token' }));
+  const retry = splash.querySelector('button');
+  expect(retry).toHaveTextContent('Try again');
+  expect(retry).toHaveFocus();
+  expect(fireEvent.keyDown(retry ?? splash, { key: 'Enter' })).toBe(true);
+});
+
+it('is written for web views too old for the app, or its message would fail as well', () => {
+  expect(script).not.toMatch(/\?\.[a-z([]|\?\?|\|\|=|&&=/i);
+});
+
 it('leaves errors to the app once it is on screen', () => {
   const root = document.createElement('div');
   root.id = 'root';

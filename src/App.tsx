@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ipc } from './ipc';
 import { Activity } from './components/Activity';
-import { ContainerPage } from './components/ContainerPage';
+import { ContainerPage, FilesDrawer } from './components/ContainerPage';
 import { Create } from './components/Create';
 import { Copies, Delete, Edit, Tags } from './components/Dialogs';
 import { Icon } from './components/Icon';
@@ -90,6 +90,8 @@ function Dialogs() {
       return <Delete id={dialog.id} />;
     case 'tags':
       return <Tags id={dialog.id} />;
+    case 'files':
+      return <FilesDrawer id={dialog.id} />;
     case 'job':
       return job && <JobDialog job={job} />;
     default:

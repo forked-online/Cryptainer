@@ -157,6 +157,11 @@ dt { color: var(--dim); text-align: right; }
 .file:focus-visible { outline-offset: -2px; }
 .preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
 .preview > :first-child { flex: 1; min-height: 0; min-width: 0; }
+/* One page per file, side by side. Only the nearest ones exist, so a swipe can't skip any. */
+.pager { position: relative; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+.pager::-webkit-scrollbar { display: none; }
+.pager > div { position: absolute; top: 0; bottom: 0; width: 100%; display: flex; flex-direction: column; scroll-snap-align: start; scroll-snap-stop: always; }
+.pager > div > * { flex: 1; min-height: 0; min-width: 0; }
 .picture { object-fit: contain; width: 100%; padding: 14px; }
 video { width: 100%; background: #000; }
 .sound { display: grid; place-content: center; }
@@ -214,6 +219,16 @@ pre { font: 13px/1.55 ui-monospace, 'JetBrains Mono', 'Cascadia Code', Consolas,
 .notice.bad { background: var(--bad-bg); color: var(--bad); }
 .drop-target { position: fixed; inset: 10px; z-index: 30; display: grid; place-items: center; border: 3px dashed var(--accent); border-radius: var(--sheet); background: color-mix(in srgb, var(--tint) 88%, transparent); font-size: 1.6em; font-weight: 550; pointer-events: none; }
 
+/* The list of files beside the one on screen */
+.drawer { margin: 0; padding: 0; border: 0; width: min(340px, 86vw); height: 100%; max-height: none; background: var(--bg); color: var(--ink); border-radius: 0 var(--sheet) var(--sheet) 0; overflow: hidden; }
+.drawer::backdrop { background: rgb(0 0 0 / 0.4); }
+.drawer[open] { animation: drawer 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.drawer > div { display: flex; flex-direction: column; height: 100%; padding: env(safe-area-inset-top) 0 0; }
+.drawer h2 { padding: 18px 20px 10px; flex: none; }
+.drawer .file { min-height: 60px; padding: 6px 20px; }
+.drawer .scroll { padding-bottom: env(safe-area-inset-bottom); }
+@keyframes drawer { from { transform: translateX(-100%); } }
+
 /* On a phone, dialogs are sheets and controls are at least 48px. */
 @media (max-width: 719px) {
   .modal, [data-platform='macos'] .modal { width: 100%; max-width: 100%; margin: auto 0 0; max-height: 94dvh; border-radius: 24px 24px 0 0; box-shadow: none; }
@@ -224,4 +239,5 @@ pre { font: 13px/1.55 ui-monospace, 'JetBrains Mono', 'Cascadia Code', Consolas,
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: 6s !important; transition: none !important; }
+  .drawer[open] { animation: none; }
 }

@@ -16,6 +16,7 @@ before you remove the old app.
 - An estimate of how long locking will take, before you start.
 - Progress with time left. It keeps running when you close the window or swipe the app away, and tells you when it's done.
 - Stop any job. Nothing is left half-written.
+- Swipe to the next or previous file while looking at one, or jump to any file from the drawer. On a computer, use the arrow keys.
 - Large videos and audio play and skip without filling memory. A file locked by 1.0 is read through once first.
 - Check a container for damage.
 - Search inside your list, activity history, and tags you can change later.

@@ -8,16 +8,25 @@
   const box = splash.querySelector('div');
   if (box && !navigator.userAgent.includes('Android')) box.style.width = '260px';
 
+  // Older JavaScript only in this file: web views that can’t read newer need the message most.
   // Without this, a web view too old for the app would show the whale forever.
   const failed = () => {
-    if (!splash.id || document.getElementById('root')?.hasChildNodes()) return;
+    const root = document.getElementById('root');
+    if (!splash.id || (root && root.hasChildNodes())) return;
     removeEventListener('error', failed, true);
     removeEventListener('unhandledrejection', failed);
     splash.removeAttribute('aria-hidden');
     splash.setAttribute('role', 'alert');
     splash.style.cssText += 'padding: 32px; color: #eef2f4; font: 17px/1.5 system-ui, sans-serif; text-align: center';
-    splash.textContent = 'Cryptainer couldn’t start. Tap to try again. On Android, updating “Android System WebView” may help. Your containers are untouched.';
-    splash.addEventListener('click', () => location.reload());
+    splash.textContent = 'Cryptainer couldn’t start. On Android, updating “Android System WebView” may help. Your containers are untouched.';
+    const retry = document.createElement('button');
+    retry.textContent = 'Try again';
+    retry.style.cssText = 'margin-top: 16px; padding: 12px 24px; border: 1px solid; border-radius: 99px; color: inherit; font: inherit';
+    retry.addEventListener('click', () => location.reload());
+    splash.append(retry);
+    removeEventListener('click', skip, true);
+    removeEventListener('keydown', skip, true);
+    retry.focus();
   };
   // Capturing, because a script that can't be fetched reports it only to itself.
   addEventListener('error', failed, true);
